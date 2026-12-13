@@ -163,10 +163,10 @@ Requests:
   Every obs-websocket request is a command in kebab-case (GetSceneList -> get-scene-list).
     key=value     value typed by the protocol (number, boolean, object)
     --key value   the same; --scene-name X, --sceneName=X ("--" ends these flags)
-  Nested settings (inputSettings.font.size=96) keep their sibling values; overlay=false replaces.
     key:=json     raw JSON value               a.b=value   nested field
     '{"k":"v"}'   JSON object                  -           JSON object from stdin
     value         fills the request's fields in order: obs-cli set-input-mute Mic true
+  Nested settings (inputSettings.font.size=96) keep their sibling values; overlay=false replaces.
   Requests obs-cli does not know are sent to OBS unchanged, so new OBS features work at once.
   The protocol description matching the connected OBS is downloaded once and cached.
 
@@ -189,6 +189,16 @@ Flags:
 	}
 	b.WriteString("\nOutput:\n  Results are JSON on stdout. Errors and notices go to stderr (as JSON lines with --json).\n")
 	b.WriteString("  Exit codes: " + strings.Join(codes, ", ") + "\n")
+	b.WriteString(`
+Shortcuts:
+  Make your own by putting obs-cli commands in a script, then bind it to a hotkey,
+  a Stream Deck button or a launcher:
+    intro.sh    obs-cli scene Intro && obs-cli set-input-mute Mic false && obs-cli start-record
+    intro.bat   (the same line; cmd.exe and PowerShell 7 understand && too)
+  Steps OBS should run back to back in one round trip go in a batch file, one per line:
+    obs-cli batch --execution-type serial-frame @intro.txt
+  In scripts, use --json and the exit codes to decide what to do next.
+`)
 	fmt.Fprintf(&b, "\nRequests (protocol %s, %s):  obs-cli help <request|category>\n", info.Version, info.Origin)
 	if p != nil {
 		b.WriteString(requestList(p, 100))
@@ -263,6 +273,8 @@ Rules:
   dotted keys for nested fields (keyModifiers.shift=true); '{...}' or - (stdin) for whole objects.
 - Details for one request: obs-cli help <request> [--json]
 - Shortcuts: status | scene [name] | shot [file] [source] | events [names...]
+- Reusable shortcuts: write the obs-cli commands into a .sh / .bat / .ps1 script (or a file for
+  obs-cli batch @file) instead of retyping them; check exit codes between steps.
 - Several requests in one round trip: obs-cli batch "req args" "req args" (or - / @file, one per
   line; JSON also works); --halt-on-failure, --execution-type serial-frame|parallel; Sleep works in batches.
 - Lowest level: obs-cli raw '{"op":6,"d":{...}}' sends any obs-websocket message and prints the reply.

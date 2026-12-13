@@ -13,6 +13,8 @@ Rules:
   dotted keys for nested fields (keyModifiers.shift=true); '{...}' or - (stdin) for whole objects.
 - Details for one request: obs-cli help <request> [--json]
 - Shortcuts: status | scene [name] | shot [file] [source] | events [names...]
+- Reusable shortcuts: write the obs-cli commands into a .sh / .bat / .ps1 script (or a file for
+  obs-cli batch @file) instead of retyping them; check exit codes between steps.
 - Several requests in one round trip: obs-cli batch "req args" "req args" (or - / @file, one per
   line; JSON also works); --halt-on-failure, --execution-type serial-frame|parallel; Sleep works in batches.
 - Lowest level: obs-cli raw '{"op":6,"d":{...}}' sends any obs-websocket message and prints the reply.

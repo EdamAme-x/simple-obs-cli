@@ -44,6 +44,21 @@ caches it, then uses it to generate help and to type arguments.
 For scripts and agents, use `--json`. Results go to stdout as JSON. Errors and notices go to stderr as
 JSON lines. Exit codes are `0` ok, `1` error, `2` usage, `3` cannot connect, `4` OBS rejected the request.
 
+## Shortcuts
+
+Put the commands you repeat in a script and bind it to a hotkey, a Stream Deck button or a launcher:
+
+```sh
+# intro.sh (intro.bat works the same; cmd.exe and PowerShell 7 understand && too)
+obs-cli scene Intro && obs-cli set-input-mute Mic false && obs-cli start-record
+```
+
+Steps OBS should run back to back, in one round trip, go in a file for `batch` (one request per line):
+
+```sh
+obs-cli batch --execution-type serial-frame @intro.txt
+```
+
 ## Configuration
 
 Each setting comes from the first source that sets it: flags, then environment, then the config file,
