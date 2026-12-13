@@ -134,7 +134,7 @@ func TestConfig(t *testing.T) {
 	}
 	delete(x.Env, "OBS_CLI_CONFIG")
 	x.fail(2, "config", "bogus")
-	x.fail(1, "config", "--timeout", "nope")
+	x.fail(2, "config", "--timeout", "nope")
 }
 
 func TestConfigDetectsOBSSettings(t *testing.T) {

@@ -40,7 +40,8 @@ func TestExitCodesAndErrorKinds(t *testing.T) {
 		{2, "usage", []string{"--compact=1"}},
 		{2, "usage", []string{"get-scen-list"}},
 		{4, "rejected", []string{"scene", "nope"}},
-		{1, "error", []string{"status", "--timeout", "0s"}},
+		{2, "usage", []string{"status", "--timeout", "0s"}},
+		{2, "usage", []string{"status", "--url", "http://x:1"}},
 	}
 	for _, c := range cases {
 		r := x.fail(c.code, append([]string{"--json"}, c.args...)...)

@@ -3,12 +3,11 @@ package release
 import (
 	"bufio"
 	"io"
-	"regexp"
 	"strings"
 	"time"
-)
 
-var platformRe = regexp.MustCompile(`^[a-z0-9]+_[a-z0-9]+$`)
+	"github.com/EdamAme-x/simple-obs-cli/internal/domain/valid"
+)
 
 // FromChecksums builds a manifest from goreleaser's checksums.txt
 // ("<sha256>  obs-cli_<os>_<arch>[.exe]" per line; other files are ignored).
@@ -25,7 +24,7 @@ func FromChecksums(version, downloadBase string, checksums io.Reader, publishedA
 		}
 		sum, name := f[0], strings.TrimPrefix(f[1], "*")
 		plat, ok := strings.CutPrefix(strings.TrimSuffix(name, ".exe"), "obs-cli_")
-		if !ok || !platformRe.MatchString(plat) {
+		if !ok || valid.Var("platform", plat, "platform") != nil {
 			continue
 		}
 		m.Assets[plat] = Asset{URL: strings.TrimSuffix(downloadBase, "/") + "/" + name, SHA256: sum}

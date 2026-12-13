@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/EdamAme-x/simple-obs-cli/internal/domain/release"
+	"github.com/EdamAme-x/simple-obs-cli/internal/domain/valid"
 )
 
 type Phase string
@@ -31,7 +32,7 @@ const (
 
 // Record is the persisted result of past checks.
 type Record struct {
-	Latest    string    `json:"latest,omitempty"`
+	Latest    string    `json:"latest,omitempty" validate:"omitempty,semver"`
 	CheckedAt time.Time `json:"checked_at"`
 	FailedAt  time.Time `json:"failed_at"`
 }
@@ -58,8 +59,15 @@ type Notice struct {
 	Latest  string `json:"latest"`
 }
 
+// Valid reports whether a persisted record can be trusted; an invalid one
+// (corrupt or edited state file) is treated as never checked.
+func (r Record) Valid() bool { return valid.Struct("update state", r) == nil }
+
 // Load derives the phase from the persisted record.
 func Load(current string, rec Record, now time.Time, p Policy, enabled bool) *Machine {
+	if !rec.Valid() {
+		rec = Record{}
+	}
 	m := &Machine{Current: current, Policy: p, Record: rec}
 	switch {
 	case !enabled || !release.IsRelease(current):

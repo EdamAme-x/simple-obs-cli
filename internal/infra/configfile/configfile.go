@@ -7,8 +7,11 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/BurntSushi/toml"
+
+	"github.com/EdamAme-x/simple-obs-cli/internal/domain/valid"
 )
 
 // Template is written by `obs-cli config init`.
@@ -24,9 +27,9 @@ const Template = `# obs-cli configuration. Remove the leading "# " to set a valu
 
 // Config is the file's content. Pointers distinguish "unset" from false.
 type Config struct {
-	URL          string `toml:"url"`
+	URL          string `toml:"url" validate:"omitempty,wsurl"`
 	Password     string `toml:"password"`
-	Timeout      string `toml:"timeout"`
+	Timeout      string `toml:"timeout" validate:"omitempty,duration"`
 	JSON         *bool  `toml:"json"`
 	UpdateNotice *bool  `toml:"update_notice"`
 }
@@ -41,17 +44,27 @@ func DefaultPath() string {
 }
 
 // Load reads path. A missing file is fine unless it was named explicitly.
-// loaded reports whether a file was read.
+// loaded reports whether a file was read. Unknown keys (usually typos) and
+// invalid values are errors, so a mistake never silently falls back.
 func Load(path string, explicit bool) (cfg Config, loaded bool, err error) {
-	_, err = toml.DecodeFile(path, &cfg)
+	md, err := toml.DecodeFile(path, &cfg)
 	switch {
-	case err == nil:
-		return cfg, true, nil
 	case errors.Is(err, fs.ErrNotExist) && !explicit:
 		return Config{}, false, nil
-	default:
+	case err != nil:
 		return Config{}, false, fmt.Errorf("config %s: %w", path, err)
 	}
+	if keys := md.Undecoded(); len(keys) > 0 {
+		names := make([]string, len(keys))
+		for i, k := range keys {
+			names[i] = k.String()
+		}
+		return Config{}, false, fmt.Errorf("config %s: unknown key(s) %s (known: url, password, timeout, json, update_notice)", path, strings.Join(names, ", "))
+	}
+	if err := valid.Struct("config "+path, &cfg); err != nil {
+		return Config{}, false, err
+	}
+	return cfg, true, nil
 }
 
 // Init writes the template to path, refusing to overwrite.

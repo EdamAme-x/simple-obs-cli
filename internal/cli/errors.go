@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/EdamAme-x/simple-obs-cli/internal/domain/valid"
 	"github.com/EdamAme-x/simple-obs-cli/internal/infra/obsws"
 	"github.com/EdamAme-x/simple-obs-cli/internal/usecase"
 )
@@ -26,13 +27,14 @@ func usagef(format string, a ...any) error { return usageError{fmt.Errorf(format
 func ExitCode(err error) int {
 	var (
 		ue usageError
+		ve *valid.Error
 		ce *usecase.ConnectError
 		re *obsws.RequestError
 	)
 	switch {
 	case err == nil:
 		return ExitOK
-	case errors.As(err, &ue):
+	case errors.As(err, &ue), errors.As(err, &ve) && ve.What == "flag":
 		return ExitUsage
 	case errors.As(err, &ce):
 		return ExitConnect

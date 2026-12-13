@@ -81,6 +81,7 @@ jobs:
           - FuzzNaming ./internal/domain/protocol
           - FuzzParse ./internal/domain/protocol
           - FuzzCoerce ./internal/domain/protocol
+          - FuzzNormalizeMatchesReference ./internal/domain/protocol
           - FuzzManifestRoundTrip ./internal/domain/release
           - FuzzNewer ./internal/domain/release
           - FuzzLoad ./internal/domain/updatecheck

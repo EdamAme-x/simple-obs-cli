@@ -8,6 +8,7 @@ import (
 
 	"github.com/EdamAme-x/simple-obs-cli/internal/domain/protocol"
 	"github.com/EdamAme-x/simple-obs-cli/internal/domain/release"
+	"github.com/EdamAme-x/simple-obs-cli/internal/domain/valid"
 )
 
 // ProtocolService provides the protocol description for an obs-websocket
@@ -111,10 +112,10 @@ func (s *ProtocolService) download(ctx context.Context, version, key string) (*p
 
 // ServerInfo is what obs-cli remembers about the OBS it last talked to.
 type ServerInfo struct {
-	WebSocketVersion  string    `json:"obsWebSocketVersion"`
+	WebSocketVersion  string    `json:"obsWebSocketVersion" validate:"required"`
 	OBSVersion        string    `json:"obsVersion"`
-	AvailableRequests []string  `json:"availableRequests"`
-	SeenAt            time.Time `json:"seenAt"`
+	AvailableRequests []string  `json:"availableRequests" validate:"dive,required"`
+	SeenAt            time.Time `json:"seenAt" validate:"required"`
 }
 
 const serverKey = "server.json"
@@ -129,8 +130,8 @@ func (s *ProtocolService) LastServer() (ServerInfo, bool) {
 		return si, false
 	}
 	b, _, err := s.Cache.Read(serverKey)
-	if err != nil || json.Unmarshal(b, &si) != nil {
-		return si, false
+	if err != nil || json.Unmarshal(b, &si) != nil || valid.Struct("server info", si) != nil {
+		return ServerInfo{}, false
 	}
 	return si, true
 }

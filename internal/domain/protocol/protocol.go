@@ -6,15 +6,16 @@ package protocol
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"sort"
 	"strings"
+
+	"github.com/EdamAme-x/simple-obs-cli/internal/domain/valid"
 )
 
 type Field struct {
-	Name         string  `json:"valueName"`
-	Type         string  `json:"valueType"`
+	Name         string  `json:"valueName" validate:"required"`
+	Type         string  `json:"valueType" validate:"required"`
 	Description  string  `json:"valueDescription"`
 	Restrictions *string `json:"valueRestrictions,omitempty"`
 	Optional     bool    `json:"valueOptional,omitempty"`
@@ -22,21 +23,21 @@ type Field struct {
 }
 
 type Request struct {
-	Type        string  `json:"requestType"`
+	Type        string  `json:"requestType" validate:"required"`
 	Description string  `json:"description"`
 	Category    string  `json:"category"`
 	Deprecated  bool    `json:"deprecated"`
 	Since       string  `json:"initialVersion"`
-	Fields      []Field `json:"requestFields"`
-	Response    []Field `json:"responseFields"`
+	Fields      []Field `json:"requestFields" validate:"dive"`
+	Response    []Field `json:"responseFields" validate:"dive"`
 }
 
 type Event struct {
-	Type         string  `json:"eventType"`
+	Type         string  `json:"eventType" validate:"required"`
 	Description  string  `json:"description"`
 	Category     string  `json:"category"`
 	Subscription string  `json:"eventSubscription"`
-	Fields       []Field `json:"dataFields"`
+	Fields       []Field `json:"dataFields" validate:"dive"`
 }
 
 // Protocol is an indexed protocol description.
@@ -50,14 +51,14 @@ type Protocol struct {
 // Parse reads protocol.json. Unknown keys are ignored so newer descriptions keep working.
 func Parse(b []byte) (*Protocol, error) {
 	var raw struct {
-		Requests []Request `json:"requests"`
-		Events   []Event   `json:"events"`
+		Requests []Request `json:"requests" validate:"required,min=1,dive"`
+		Events   []Event   `json:"events" validate:"dive"`
 	}
 	if err := json.Unmarshal(b, &raw); err != nil {
 		return nil, fmt.Errorf("protocol: %w", err)
 	}
-	if len(raw.Requests) == 0 {
-		return nil, errors.New("protocol: no requests")
+	if err := valid.Struct("protocol", &raw); err != nil {
+		return nil, err
 	}
 	return New(raw.Requests, raw.Events), nil
 }

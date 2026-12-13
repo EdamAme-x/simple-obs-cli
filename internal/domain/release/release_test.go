@@ -1,36 +1,63 @@
 package release
 
 import (
+	"errors"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/EdamAme-x/simple-obs-cli/internal/domain/valid"
 )
 
 const zeroSum = "0000000000000000000000000000000000000000000000000000000000000000"
 
 func TestValidate(t *testing.T) {
 	good := Asset{URL: "https://x/y", SHA256: zeroSum}
-	cases := map[string]Manifest{
-		"bad version": {Version: "1.0", Assets: map[string]Asset{"a_b": good}},
-		"no assets":   {Version: "v1.0.0"},
-		"no url":      {Version: "v1.0.0", Assets: map[string]Asset{"a_b": {SHA256: zeroSum}}},
-		"short sum":   {Version: "v1.0.0", Assets: map[string]Asset{"a_b": {URL: "u", SHA256: "abc"}}},
-		"non-hex sum": {Version: "v1.0.0", Assets: map[string]Asset{"a_b": {URL: "u", SHA256: strings.Repeat("z", 64)}}},
+	cases := map[string]struct {
+		m          Manifest
+		path, rule string
+	}{
+		"bad version":   {Manifest{Version: "1.0", Assets: map[string]Asset{"a_b": good}}, "version", "semver"},
+		"no version":    {Manifest{Assets: map[string]Asset{"a_b": good}}, "version", "required"},
+		"no assets":     {Manifest{Version: "v1.0.0"}, "assets", "required"},
+		"empty assets":  {Manifest{Version: "v1.0.0", Assets: map[string]Asset{}}, "assets", "min"},
+		"bad platform":  {Manifest{Version: "v1.0.0", Assets: map[string]Asset{"Linux-AMD64": good}}, "assets[Linux-AMD64]", "platform"},
+		"no url":        {Manifest{Version: "v1.0.0", Assets: map[string]Asset{"a_b": {SHA256: zeroSum}}}, "assets[a_b].url", "required"},
+		"relative url":  {Manifest{Version: "v1.0.0", Assets: map[string]Asset{"a_b": {URL: "bin/x", SHA256: zeroSum}}}, "assets[a_b].url", "http_url"},
+		"short sum":     {Manifest{Version: "v1.0.0", Assets: map[string]Asset{"a_b": {URL: "https://x", SHA256: "abc"}}}, "assets[a_b].sha256", "len"},
+		"non-hex sum":   {Manifest{Version: "v1.0.0", Assets: map[string]Asset{"a_b": {URL: "https://x", SHA256: strings.Repeat("z", 64)}}}, "assets[a_b].sha256", "hexadecimal"},
+		"bad published": {Manifest{Version: "v1.0.0", PublishedAt: "yesterday", Assets: map[string]Asset{"a_b": good}}, "published_at", "datetime"},
 	}
-	for name, m := range cases {
-		if m.Validate() == nil {
-			t.Errorf("%s: accepted", name)
+	for name, c := range cases {
+		err := c.m.Validate()
+		var ve *valid.Error
+		if !errors.As(err, &ve) {
+			t.Errorf("%s: %v", name, err)
+			continue
+		}
+		found := false
+		for _, f := range ve.Fields {
+			found = found || (f.Path == c.path && f.Rule == c.rule)
+		}
+		if !found {
+			t.Errorf("%s: want %s/%s, got %v", name, c.path, c.rule, ve.Fields)
 		}
 	}
-	m := Manifest{Version: "1.0.0", Assets: map[string]Asset{"a_b": good}}
+	m := Manifest{Version: "1.0.0", PublishedAt: "2026-12-13T00:00:00Z", Assets: map[string]Asset{"a_b": good}}
 	if err := m.Validate(); err != nil {
-		t.Errorf("version without v: %v", err)
+		t.Errorf("valid manifest: %v", err)
+	}
+	// Every problem is reported at once.
+	err := (&Manifest{Assets: map[string]Asset{"X": {}}}).Validate()
+	var ve *valid.Error
+	if !errors.As(err, &ve) || len(ve.Fields) < 4 {
+		t.Fatalf("%v", err)
 	}
 }
 
 func TestParseManifest(t *testing.T) {
-	m, err := ParseManifest([]byte(`{"version":"v1.2.3","assets":{"linux_amd64":{"url":"u","sha256":"` + zeroSum + `"}},"future":1}`))
-	if err != nil || m.Assets["linux_amd64"].URL != "u" {
+	m, err := ParseManifest([]byte(`{"version":"v1.2.3","assets":{"linux_amd64":{"url":"https://u/x","sha256":"` + zeroSum + `"}},"future":1}`))
+	if err != nil || m.Assets["linux_amd64"].URL != "https://u/x" {
 		t.Fatal(m, err)
 	}
 	for _, bad := range []string{`{`, `{"version":"x"}`, `[]`} {

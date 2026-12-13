@@ -41,6 +41,15 @@ internal/obstest     fake obs-websocket server and protocol fixture for tests
 
 Dependencies point inward: `cli -> usecase -> domain`; `infra` implements `usecase` ports.
 
+## Validation
+
+Do not hand-write field checks. Declare rules as `validate:"..."` struct tags
+([go-playground/validator](https://github.com/go-playground/validator)) and call
+`valid.Struct`. Project-specific rules (`semver`, `platform`, `wsurl`, `duration`)
+live in `internal/domain/valid`; add a rule there, with a message in `hints` and a
+table entry in `valid_test.go`. Data read from disk or the network (config, cache,
+manifests, protocol.json) is validated where it is decoded.
+
 ## obs-websocket protocol
 
 obs-cli does not hardcode the protocol. Request names are passed to OBS as-is, and

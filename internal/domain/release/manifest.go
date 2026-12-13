@@ -3,25 +3,25 @@ package release
 
 import (
 	"bytes"
-	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"sort"
 	"strings"
+
+	"github.com/EdamAme-x/simple-obs-cli/internal/domain/valid"
 )
 
 // Asset is one downloadable binary.
 type Asset struct {
-	URL    string `json:"url"`
-	SHA256 string `json:"sha256"`
+	URL    string `json:"url" validate:"required,http_url"`
+	SHA256 string `json:"sha256" validate:"required,len=64,hexadecimal"`
 }
 
 // Manifest describes one release; it is served from the dist branch.
 type Manifest struct {
-	Version     string           `json:"version"`
-	PublishedAt string           `json:"published_at,omitempty"`
-	Assets      map[string]Asset `json:"assets"`
+	Version     string           `json:"version" validate:"required,semver"`
+	PublishedAt string           `json:"published_at,omitempty" validate:"omitempty,datetime=2006-01-02T15:04:05Z07:00"`
+	Assets      map[string]Asset `json:"assets" validate:"required,min=1,dive,keys,platform,endkeys"`
 }
 
 // Platform returns the asset key for an OS/arch pair, e.g. linux_amd64.
@@ -36,24 +36,8 @@ func ParseManifest(b []byte) (*Manifest, error) {
 	return &m, m.Validate()
 }
 
-// Validate checks the manifest is complete and well-formed.
-func (m *Manifest) Validate() error {
-	if !IsVersion(m.Version) {
-		return fmt.Errorf("manifest: invalid version %q", m.Version)
-	}
-	if len(m.Assets) == 0 {
-		return errors.New("manifest: no assets")
-	}
-	for k, a := range m.Assets {
-		if a.URL == "" {
-			return fmt.Errorf("manifest: %s: missing url", k)
-		}
-		if b, err := hex.DecodeString(a.SHA256); err != nil || len(b) != 32 {
-			return fmt.Errorf("manifest: %s: invalid sha256", k)
-		}
-	}
-	return nil
-}
+// Validate checks the manifest against its field rules.
+func (m *Manifest) Validate() error { return valid.Struct("manifest", m) }
 
 // Asset returns the asset for a platform.
 func (m *Manifest) Asset(platform string) (Asset, error) {

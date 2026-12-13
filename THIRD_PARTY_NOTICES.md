@@ -15,4 +15,7 @@ Go dependencies and their licenses are listed in `go.mod`; run
 `go run github.com/google/go-licenses@latest report ./...` for a full report.
 They are: github.com/coder/websocket (ISC), github.com/BurntSushi/toml (MIT),
 github.com/minio/selfupdate (Apache-2.0), aead.dev/minisign (MIT),
-golang.org/x/crypto, golang.org/x/mod, golang.org/x/sys (BSD-3-Clause).
+github.com/go-playground/validator/v10, github.com/go-playground/locales,
+github.com/go-playground/universal-translator, github.com/gabriel-vasile/mimetype,
+github.com/leodido/go-urn (MIT), golang.org/x/crypto, golang.org/x/mod,
+golang.org/x/net, golang.org/x/sys, golang.org/x/text (BSD-3-Clause).

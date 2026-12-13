@@ -2,8 +2,11 @@ package connection
 
 import (
 	"errors"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/EdamAme-x/simple-obs-cli/internal/domain/valid"
 )
 
 func TestResolveDefaults(t *testing.T) {
@@ -45,12 +48,37 @@ func TestResolveLocal(t *testing.T) {
 	}
 }
 
-func TestResolveTimeoutErrors(t *testing.T) {
-	for _, v := range []string{"soon", "0s", "-1s"} {
-		_, err := Resolve([]NamedLayer{{"flag", Layer{Timeout: v}}}, nil)
-		var te *InvalidTimeoutError
-		if !errors.As(err, &te) || te.Value != v || te.Error() == "" {
-			t.Errorf("%s: %v", v, err)
+func TestResolveRejectsInvalidLayers(t *testing.T) {
+	cases := []struct {
+		layer      Layer
+		path, rule string
+	}{
+		{Layer{Timeout: "soon"}, "timeout", "duration"},
+		{Layer{Timeout: "0s"}, "timeout", "duration"},
+		{Layer{Timeout: "-1s"}, "timeout", "duration"},
+		{Layer{URL: "http://h:1"}, "url", "wsurl|hostname_port"},
+		{Layer{URL: "ws://"}, "url", "wsurl|hostname_port"},
+		{Layer{URL: "just text"}, "url", "wsurl|hostname_port"},
+	}
+	for _, c := range cases {
+		_, err := Resolve([]NamedLayer{{"flag", c.layer}}, nil)
+		var ve *valid.Error
+		if !errors.As(err, &ve) || ve.What != "flag" || ve.Fields[0].Path != c.path || ve.Fields[0].Rule != c.rule {
+			t.Errorf("%+v: %v", c.layer, err)
+		}
+	}
+	// The password never appears in errors.
+	_, err := Resolve([]NamedLayer{{"env", Layer{URL: "http://x", Password: "hunter2"}}}, nil)
+	if err == nil || strings.Contains(err.Error(), "hunter2") {
+		t.Fatal(err)
+	}
+}
+
+func TestResolveIgnoresInvalidLocalSettings(t *testing.T) {
+	for _, port := range []int{0, -1, 70000} {
+		s, err := Resolve(nil, &Local{Port: port, AuthRequired: true, Password: "x"})
+		if err != nil || s.Source != "default" || s.Password != "" {
+			t.Errorf("port %d: %+v %v", port, s, err)
 		}
 	}
 }

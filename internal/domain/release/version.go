@@ -5,6 +5,8 @@ import (
 
 	"golang.org/x/mod/module"
 	"golang.org/x/mod/semver"
+
+	"github.com/EdamAme-x/simple-obs-cli/internal/domain/valid"
 )
 
 // Canonical adds the leading "v" when missing.
@@ -17,8 +19,7 @@ func Canonical(v string) string {
 
 // IsVersion reports whether v is a full semantic version (vX.Y.Z[-pre], "v" optional).
 func IsVersion(v string) bool {
-	c := Canonical(v)
-	return semver.IsValid(c) && semver.Canonical(c) == c
+	return valid.IsSemver(v)
 }
 
 // IsRelease reports whether v is a release build (not "dev", not a pseudo-version).
