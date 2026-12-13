@@ -85,3 +85,11 @@ func TestPasswordSources(t *testing.T) {
 	x.ok("get-version")
 	x.fail(3, "get-version", "--password", "wrong")
 }
+
+func TestJSONIsNotHTMLEscaped(t *testing.T) {
+	x := newH(t)
+	x.Env["OBS_URL"] = "ws://127.0.0.1:1"
+	if r := x.fail(3, "status", "--json"); strings.Contains(r.Err, `\u003e`) || !strings.Contains(r.Err, "Tools > WebSocket") {
+		t.Fatal(r.Err)
+	}
+}

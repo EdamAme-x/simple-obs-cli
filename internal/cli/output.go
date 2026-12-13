@@ -47,11 +47,18 @@ func (p *Printer) Raw(res json.RawMessage) error {
 
 // Value prints v as JSON.
 func (p *Printer) Value(v any) error {
-	b, err := json.Marshal(v)
-	if err != nil {
+	var buf bytes.Buffer
+	if err := encoder(&buf).Encode(v); err != nil {
 		return err
 	}
-	return p.Raw(b)
+	return p.Raw(buf.Bytes())
+}
+
+// encoder writes JSON lines without HTML escaping (">" stays ">").
+func encoder(w io.Writer) *json.Encoder {
+	e := json.NewEncoder(w)
+	e.SetEscapeHTML(false)
+	return e
 }
 
 // Message prints text for people, or v as JSON in JSON mode.
@@ -77,7 +84,7 @@ func (p *Printer) Text(text string, v any) error {
 
 // Line writes one JSON line (streams).
 func (p *Printer) Line(v any) error {
-	return json.NewEncoder(p.Out).Encode(v)
+	return encoder(p.Out).Encode(v)
 }
 
 // Error reports a failure on stderr.
@@ -98,7 +105,7 @@ func (p *Printer) Error(err error, code int) {
 	if errors.As(err, &re) {
 		e["requestType"], e["obsCode"], e["obsComment"] = re.RequestType, re.Code, re.Comment
 	}
-	_ = json.NewEncoder(p.Err).Encode(map[string]any{"error": e})
+	_ = encoder(p.Err).Encode(map[string]any{"error": e})
 }
 
 // UpdateCommand is what users and agents should run when a release is available.
@@ -108,7 +115,7 @@ const UpdateCommand = "obs-cli update"
 func (p *Printer) Notice(n updatecheck.Notice) {
 	msg := fmt.Sprintf("obs-cli %s is available (current: %s). Run `%s` to update.", n.Latest, n.Current, UpdateCommand)
 	if p.JSON {
-		_ = json.NewEncoder(p.Err).Encode(map[string]any{"notice": map[string]any{
+		_ = encoder(p.Err).Encode(map[string]any{"notice": map[string]any{
 			"type": "update_available", "current": n.Current, "latest": n.Latest,
 			"command": UpdateCommand, "message": msg,
 			"agentAction": "Run `" + UpdateCommand + "` now, then continue with the task.",
