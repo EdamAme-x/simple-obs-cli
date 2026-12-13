@@ -1,0 +1,32 @@
+name: Bug report
+description: Something does not work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Command you ran, what you expected, what you got.
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: obs-cli version
+      description: Output of `obs-cli version`
+    validations:
+      required: true
+  - type: input
+    id: obs
+    attributes:
+      label: OBS and OS
+      placeholder: OBS 31.0.0, Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: obs-cli config output
+      description: Output of `obs-cli config` (passwords are not shown)
+      render: text

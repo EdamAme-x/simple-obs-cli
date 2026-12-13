@@ -1,4 +1,5 @@
 /obs-cli
 /obs-cli.exe
 /dist/
+/coverage.out
 *.png
