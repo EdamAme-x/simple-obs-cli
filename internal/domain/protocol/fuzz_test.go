@@ -113,3 +113,16 @@ func TestNilProtocolIsSafe(t *testing.T) {
 		t.Fatal("non-nil results")
 	}
 }
+
+// The fast path must agree with the obvious definition for every input.
+func FuzzNormalizeMatchesReference(f *testing.F) {
+	for _, s := range []string{"GetSceneList", "get-scene_list", "ÄÖ-ü", "İ", "", "A\x80b"} {
+		f.Add(s)
+	}
+	f.Fuzz(func(t *testing.T, s string) {
+		want := strings.ToLower(strings.NewReplacer("-", "", "_", "").Replace(s))
+		if got := protocol.Normalize(s); got != want {
+			t.Fatalf("Normalize(%q) = %q, want %q", s, got, want)
+		}
+	})
+}

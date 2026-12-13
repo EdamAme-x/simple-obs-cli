@@ -6,8 +6,21 @@ import (
 )
 
 // Normalize maps every spelling of a name to one key: lower case without - or _.
+// It runs for every request on every start, so it avoids allocating more than once.
 func Normalize(s string) string {
-	return strings.ToLower(strings.NewReplacer("-", "", "_", "").Replace(s))
+	b := make([]byte, 0, len(s))
+	for i := 0; i < len(s); i++ {
+		switch c := s[i]; {
+		case c == '-' || c == '_':
+		case c >= 'A' && c <= 'Z':
+			b = append(b, c+'a'-'A')
+		case c < 0x80:
+			b = append(b, c)
+		default: // non-ASCII (rare): drop separators bytewise, then use strings.ToLower
+			return strings.ToLower(strings.ReplaceAll(strings.ReplaceAll(s, "-", ""), "_", ""))
+		}
+	}
+	return string(b)
 }
 
 // Kebab turns GetSceneList into get-scene-list (acronyms stay together: GetHTTPPort -> get-http-port).
