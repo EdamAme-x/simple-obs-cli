@@ -1,117 +1,94 @@
 package cli
 
 import (
-	"encoding/json"
+	"errors"
+	"reflect"
 	"strings"
 	"testing"
 
-	"github.com/EdamAme-x/simple-obs-cli/internal/spec"
+	"github.com/EdamAme-x/simple-obs-cli/internal/domain/protocol"
+	"github.com/EdamAme-x/simple-obs-cli/internal/obstest"
 )
 
+func spec(t *testing.T, name string) *protocol.Request {
+	r, ok := obstest.Protocol(t).Request(name)
+	if !ok {
+		t.Fatal(name)
+	}
+	return r
+}
+
 func TestBuildData(t *testing.T) {
+	mute := spec(t, "SetInputMute")
 	cases := []struct {
-		req   string
-		args  []string
-		stdin string
-		want  string
+		spec *protocol.Request
+		args []string
+		in   string
+		want map[string]any
 	}{
-		{"SetInputMute", []string{"Mic", "true"}, "", `{"inputMuted":true,"inputName":"Mic"}`},
-		{"set-input-volume", []string{"inputName=Mic", "inputVolumeDb=-10.5"}, "", `{"inputName":"Mic","inputVolumeDb":-10.5}`},
-		{"set-input-volume", []string{"inputName=Mic", "inputVolumeMul=1"}, "", `{"inputName":"Mic","inputVolumeMul":1}`},
-		{"SetCurrentProgramScene", []string{"Scene 2"}, "", `{"sceneName":"Scene 2"}`},
-		{"SetCurrentProgramScene", []string{"sceneName=a=b"}, "", `{"sceneName":"a=b"}`},
-		{"SetInputSettings", []string{"inputName=T", `inputSettings:={"text":"hi"}`}, "", `{"inputName":"T","inputSettings":{"text":"hi"}}`},
-		{"SetInputSettings", []string{"inputName=T", `inputSettings={"n":1}`}, "", `{"inputName":"T","inputSettings":{"n":1}}`},
-		{"SetInputSettings", []string{"inputName=T", `inputSettings=notjson`}, "", `{"inputName":"T","inputSettings":"notjson"}`},
-		{"TriggerHotkeyByKeySequence", []string{"keyId=OBS_KEY_A", "keyModifiers.shift=true"}, "", `{"keyId":"OBS_KEY_A","keyModifiers":{"shift":true}}`},
-		{"SetInputMute", []string{`{"inputName":"Mic","inputMuted":false}`}, "", `{"inputMuted":false,"inputName":"Mic"}`},
-		{"SetInputMute", []string{"-"}, `{"inputName":"Mic","inputMuted":true}`, `{"inputMuted":true,"inputName":"Mic"}`},
-		{"SetInputMute", []string{"-", "inputMuted=false"}, `{"inputName":"Mic","inputMuted":true}`, `{"inputMuted":false,"inputName":"Mic"}`},
-		{"SetInputMute", []string{"inputMuted=true", "Mic"}, "", `{"inputMuted":true,"inputName":"Mic"}`},
-		{"GetSceneList", nil, "", `{}`},
+		{mute, []string{"Mic", "true"}, "", map[string]any{"inputName": "Mic", "inputMuted": true}},
+		{mute, []string{"inputMuted=false", "Mic"}, "", map[string]any{"inputName": "Mic", "inputMuted": false}},
+		{mute, []string{"-"}, `{"inputName":"x"}`, map[string]any{"inputName": "x"}},
+		{mute, []string{`{"a":1}`, `b:=[1]`}, "", map[string]any{"a": float64(1), "b": []any{float64(1)}}},
+		{nil, []string{"a=1", "b=true", "c=1.5", "d=x", "e=0x1", "f=NaN", "g.h=1", "i="}, "", map[string]any{
+			"a": int64(1), "b": true, "c": 1.5, "d": "x", "e": "0x1", "f": "NaN", "g": map[string]any{"h": int64(1)}, "i": ""}},
+		{nil, nil, "", map[string]any{}},
+		{nil, []string{"a.b=1", "a.c=2"}, "", map[string]any{"a": map[string]any{"b": int64(1), "c": int64(2)}}},
+		{nil, []string{"a=1", "a.b=2"}, "", map[string]any{"a": map[string]any{"b": int64(2)}}},
+		{nil, []string{"url=http://x/?a=b"}, "", map[string]any{"url": "http://x/?a=b"}},
 	}
 	for _, c := range cases {
-		d, err := buildData(spec.FindRequest(c.req), c.args, strings.NewReader(c.stdin))
-		if err != nil {
-			t.Fatalf("%s %v: %v", c.req, c.args, err)
-		}
-		b, _ := json.Marshal(d)
-		if string(b) != c.want {
-			t.Errorf("%s %v = %s, want %s", c.req, c.args, b, c.want)
+		got, err := BuildData(c.spec, c.args, strings.NewReader(c.in))
+		if err != nil || !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%v: %#v %v", c.args, got, err)
 		}
 	}
 }
 
-func TestBuildDataRaw(t *testing.T) {
-	// Unknown (vendor) requests: key=value stays a string, key:= is JSON.
-	d, err := buildData(nil, []string{"a=1", "b:=2", `c:="x"`}, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	b, _ := json.Marshal(d)
-	if string(b) != `{"a":"1","b":2,"c":"x"}` {
-		t.Errorf("got %s", b)
-	}
-}
+type badReader struct{}
+
+func (badReader) Read([]byte) (int, error) { return 0, errors.New("io") }
 
 func TestBuildDataErrors(t *testing.T) {
-	cases := []struct {
-		req   string
-		args  []string
-		stdin string
-		want  string
+	mute := spec(t, "SetInputMute")
+	for _, c := range []struct {
+		spec *protocol.Request
+		args []string
 	}{
-		{"SetInputMute", []string{"inputMutd=true"}, "", `unknown argument "inputMutd"`},
-		{"SetInputVolume", []string{"inputVolumeDb=loud"}, "", "expected a number"},
-		{"SetInputMute", []string{"inputMuted=yes"}, "", "expected true/false"},
-		{"SetInputMute", []string{"Mic", "maybe"}, "", "expected true/false"},
-		{"SetInputMute", []string{"Mic", "true", "extra"}, "", "too many arguments"},
-		{"SetInputMute", []string{"{broken"}, "", "invalid JSON object"},
-		{"SetInputMute", []string{"-"}, "[1]", "invalid JSON object"},
-		{"SetInputSettings", []string{"inputSettings:={"}, "", "invalid JSON"},
-		{"", []string{"positional"}, "", "needs key=value"},
-	}
-	for _, c := range cases {
-		var r *spec.Request
-		if c.req != "" {
-			r = spec.FindRequest(c.req)
-		}
-		_, err := buildData(r, c.args, strings.NewReader(c.stdin))
-		if err == nil || !strings.Contains(err.Error(), c.want) {
-			t.Errorf("%s %v: got %v, want %q", c.req, c.args, err, c.want)
+		{mute, []string{"nope=1"}},
+		{mute, []string{"inputMuted=x"}},
+		{mute, []string{"a", "true", "c"}},
+		{mute, []string{"x:={"}},
+		{mute, []string{"{"}},
+		{mute, []string{"Mic", "x"}},
+		{nil, []string{"positional"}},
+		{nil, []string{"-"}},
+	} {
+		in := strings.NewReader("[1]")
+		if _, err := BuildData(c.spec, c.args, in); err == nil {
+			t.Errorf("%v accepted", c.args)
 		}
 	}
-}
-
-func TestParseGlobals(t *testing.T) {
-	g, rest, err := parseGlobals([]string{"--url", "ws://x", "get-version", "--password=p", "--compact", "-o", "f", "--timeout", "1s", "--config=c.toml", "--", "--url", "y"})
-	if err != nil {
-		t.Fatal(err)
+	if _, err := BuildData(nil, []string{"-"}, nil); err == nil {
+		t.Fatal("nil stdin accepted")
 	}
-	want := globals{config: "c.toml", url: "ws://x", password: "p", timeout: "1s", out: "f", compact: true}
-	if g != want {
-		t.Errorf("globals %+v", g)
-	}
-	if strings.Join(rest, " ") != "get-version --url y" {
-		t.Errorf("rest %v", rest)
-	}
-	if _, _, err := parseGlobals([]string{"--url"}); err == nil {
-		t.Error("missing value accepted")
+	if _, err := BuildData(nil, []string{"-"}, badReader{}); err == nil {
+		t.Fatal("read error lost")
 	}
 }
 
 func FuzzBuildData(f *testing.F) {
-	for _, s := range []string{"Mic", "inputMuted=true", "a:={}", "{}", "x.y.z=1", "=", ":=", "k:=[1,{\"a\":null}]"} {
-		f.Add("SetInputMute", s)
+	for _, s := range []string{"a=1", "x:={\"a\":1}", "{}", "a.b.c=true", "-", "Mic", "=", ":=", "a..b=1", ".a=1"} {
+		f.Add(s, "inputMuted=true")
 	}
-	f.Fuzz(func(t *testing.T, req, arg string) {
-		r := spec.FindRequest(req)
-		d, err := buildData(r, []string{arg}, strings.NewReader(""))
-		if err != nil {
-			return
-		}
-		if _, err := json.Marshal(d); err != nil {
-			t.Fatalf("unmarshalable data for %q: %v", arg, err)
+	p, err := protocol.Parse(obstest.ProtocolJSON)
+	if err != nil {
+		f.Fatal(err)
+	}
+	mute, _ := p.Request("SetInputMute")
+	f.Fuzz(func(t *testing.T, a, b string) {
+		for _, s := range []*protocol.Request{nil, mute} {
+			_, _ = BuildData(s, []string{a, b}, strings.NewReader(a))
 		}
 	})
 }

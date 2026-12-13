@@ -11,7 +11,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/EdamAme-x/simple-obs-cli/internal/update"
+	"github.com/EdamAme-x/simple-obs-cli/internal/domain/release"
 )
 
 func main() {
@@ -45,7 +45,7 @@ func run(args []string, out io.Writer) error {
 		return err
 	}
 	defer f.Close()
-	m, err := update.FromChecksums(*version, *download, f, t)
+	m, err := release.FromChecksums(*version, *download, f, t)
 	if err != nil {
 		return err
 	}

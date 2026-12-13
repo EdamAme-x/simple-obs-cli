@@ -1,0 +1,431 @@
+{
+ "enums": [],
+ "requests": [
+  {
+   "requestType": "GetVersion",
+   "category": "general",
+   "description": "Returns version information.",
+   "complexity": 1,
+   "rpcVersion": "1",
+   "deprecated": false,
+   "initialVersion": "5.0.0",
+   "requestFields": [],
+   "responseFields": [
+    {
+     "valueName": "obsVersion",
+     "valueType": "String",
+     "valueDescription": "OBS version"
+    },
+    {
+     "valueName": "obsWebSocketVersion",
+     "valueType": "String",
+     "valueDescription": "obs-websocket version"
+    },
+    {
+     "valueName": "availableRequests",
+     "valueType": "Array<String>",
+     "valueDescription": "Request types the server supports"
+    }
+   ]
+  },
+  {
+   "requestType": "GetStats",
+   "category": "general",
+   "description": "Returns performance statistics.",
+   "complexity": 1,
+   "rpcVersion": "1",
+   "deprecated": false,
+   "initialVersion": "5.0.0",
+   "requestFields": [],
+   "responseFields": [
+    {
+     "valueName": "activeFps",
+     "valueType": "Number",
+     "valueDescription": "Current FPS"
+    },
+    {
+     "valueName": "cpuUsage",
+     "valueType": "Number",
+     "valueDescription": "CPU usage"
+    }
+   ]
+  },
+  {
+   "requestType": "TriggerHotkeyByKeySequence",
+   "category": "general",
+   "description": "Triggers a hotkey by key sequence.",
+   "complexity": 1,
+   "rpcVersion": "1",
+   "deprecated": true,
+   "initialVersion": "5.0.0",
+   "requestFields": [
+    {
+     "valueName": "keyId",
+     "valueType": "String",
+     "valueDescription": "Key to press",
+     "valueRestrictions": null,
+     "valueOptional": true,
+     "valueOptionalBehavior": "Unknown"
+    },
+    {
+     "valueName": "keyModifiers",
+     "valueType": "Object",
+     "valueDescription": "Modifiers",
+     "valueRestrictions": null,
+     "valueOptional": true,
+     "valueOptionalBehavior": "Unknown"
+    },
+    {
+     "valueName": "keyModifiers.shift",
+     "valueType": "Boolean",
+     "valueDescription": "Shift",
+     "valueRestrictions": null,
+     "valueOptional": true,
+     "valueOptionalBehavior": "Unknown"
+    }
+   ],
+   "responseFields": []
+  },
+  {
+   "requestType": "GetSceneList",
+   "category": "scenes",
+   "description": "Lists scenes.",
+   "complexity": 1,
+   "rpcVersion": "1",
+   "deprecated": false,
+   "initialVersion": "5.0.0",
+   "requestFields": [],
+   "responseFields": [
+    {
+     "valueName": "currentProgramSceneName",
+     "valueType": "String",
+     "valueDescription": "Current program scene"
+    },
+    {
+     "valueName": "scenes",
+     "valueType": "Array<Object>",
+     "valueDescription": "Scenes"
+    }
+   ]
+  },
+  {
+   "requestType": "GetCurrentProgramScene",
+   "category": "scenes",
+   "description": "Returns the current program scene.",
+   "complexity": 1,
+   "rpcVersion": "1",
+   "deprecated": false,
+   "initialVersion": "5.0.0",
+   "requestFields": [],
+   "responseFields": [
+    {
+     "valueName": "sceneName",
+     "valueType": "String",
+     "valueDescription": "Scene name"
+    }
+   ]
+  },
+  {
+   "requestType": "SetCurrentProgramScene",
+   "category": "scenes",
+   "description": "Switches the program scene.",
+   "complexity": 1,
+   "rpcVersion": "1",
+   "deprecated": false,
+   "initialVersion": "5.0.0",
+   "requestFields": [
+    {
+     "valueName": "sceneName",
+     "valueType": "String",
+     "valueDescription": "Scene name",
+     "valueRestrictions": null,
+     "valueOptional": true,
+     "valueOptionalBehavior": "Unknown"
+    },
+    {
+     "valueName": "sceneUuid",
+     "valueType": "String",
+     "valueDescription": "Scene UUID",
+     "valueRestrictions": null,
+     "valueOptional": true,
+     "valueOptionalBehavior": "Unknown"
+    }
+   ],
+   "responseFields": []
+  },
+  {
+   "requestType": "SetInputMute",
+   "category": "inputs",
+   "description": "Mutes or unmutes an input.",
+   "complexity": 1,
+   "rpcVersion": "1",
+   "deprecated": false,
+   "initialVersion": "5.0.0",
+   "requestFields": [
+    {
+     "valueName": "inputName",
+     "valueType": "String",
+     "valueDescription": "Input name",
+     "valueRestrictions": null,
+     "valueOptional": true,
+     "valueOptionalBehavior": "Unknown"
+    },
+    {
+     "valueName": "inputUuid",
+     "valueType": "String",
+     "valueDescription": "Input UUID",
+     "valueRestrictions": null,
+     "valueOptional": true,
+     "valueOptionalBehavior": "Unknown"
+    },
+    {
+     "valueName": "inputMuted",
+     "valueType": "Boolean",
+     "valueDescription": "Muted",
+     "valueRestrictions": null,
+     "valueOptional": false,
+     "valueOptionalBehavior": null
+    }
+   ],
+   "responseFields": []
+  },
+  {
+   "requestType": "SetInputVolume",
+   "category": "inputs",
+   "description": "Sets input volume.",
+   "complexity": 1,
+   "rpcVersion": "1",
+   "deprecated": false,
+   "initialVersion": "5.0.0",
+   "requestFields": [
+    {
+     "valueName": "inputName",
+     "valueType": "String",
+     "valueDescription": "Input name",
+     "valueRestrictions": null,
+     "valueOptional": true,
+     "valueOptionalBehavior": "Unknown"
+    },
+    {
+     "valueName": "inputUuid",
+     "valueType": "String",
+     "valueDescription": "Input UUID",
+     "valueRestrictions": null,
+     "valueOptional": true,
+     "valueOptionalBehavior": "Unknown"
+    },
+    {
+     "valueName": "inputVolumeMul",
+     "valueType": "Number",
+     "valueDescription": "Multiplier",
+     "valueRestrictions": ">= 0, <= 20",
+     "valueOptional": true,
+     "valueOptionalBehavior": "Unknown"
+    },
+    {
+     "valueName": "inputVolumeDb",
+     "valueType": "Number",
+     "valueDescription": "Decibels",
+     "valueRestrictions": ">= -100, <= 26",
+     "valueOptional": true,
+     "valueOptionalBehavior": "Unknown"
+    }
+   ],
+   "responseFields": []
+  },
+  {
+   "requestType": "SetInputSettings",
+   "category": "inputs",
+   "description": "Sets input settings.",
+   "complexity": 1,
+   "rpcVersion": "1",
+   "deprecated": false,
+   "initialVersion": "5.0.0",
+   "requestFields": [
+    {
+     "valueName": "inputName",
+     "valueType": "String",
+     "valueDescription": "Input name",
+     "valueRestrictions": null,
+     "valueOptional": true,
+     "valueOptionalBehavior": "Unknown"
+    },
+    {
+     "valueName": "inputUuid",
+     "valueType": "String",
+     "valueDescription": "Input UUID",
+     "valueRestrictions": null,
+     "valueOptional": true,
+     "valueOptionalBehavior": "Unknown"
+    },
+    {
+     "valueName": "inputSettings",
+     "valueType": "Object",
+     "valueDescription": "Settings",
+     "valueRestrictions": null,
+     "valueOptional": false,
+     "valueOptionalBehavior": null
+    },
+    {
+     "valueName": "overlay",
+     "valueType": "Boolean",
+     "valueDescription": "Overlay on current settings",
+     "valueRestrictions": null,
+     "valueOptional": true,
+     "valueOptionalBehavior": "true"
+    }
+   ],
+   "responseFields": []
+  },
+  {
+   "requestType": "GetStreamStatus",
+   "category": "stream",
+   "description": "Returns stream state.",
+   "complexity": 1,
+   "rpcVersion": "1",
+   "deprecated": false,
+   "initialVersion": "5.0.0",
+   "requestFields": [],
+   "responseFields": [
+    {
+     "valueName": "outputActive",
+     "valueType": "Boolean",
+     "valueDescription": "Active"
+    }
+   ]
+  },
+  {
+   "requestType": "GetRecordStatus",
+   "category": "record",
+   "description": "Returns record state.",
+   "complexity": 1,
+   "rpcVersion": "1",
+   "deprecated": false,
+   "initialVersion": "5.0.0",
+   "requestFields": [],
+   "responseFields": [
+    {
+     "valueName": "outputActive",
+     "valueType": "Boolean",
+     "valueDescription": "Active"
+    },
+    {
+     "valueName": "outputPaused",
+     "valueType": "Boolean",
+     "valueDescription": "Paused"
+    }
+   ]
+  },
+  {
+   "requestType": "StartRecord",
+   "category": "record",
+   "description": "Starts recording.",
+   "complexity": 1,
+   "rpcVersion": "1",
+   "deprecated": false,
+   "initialVersion": "5.0.0",
+   "requestFields": [],
+   "responseFields": []
+  },
+  {
+   "requestType": "GetSourceScreenshot",
+   "category": "sources",
+   "description": "Returns a Base64 screenshot of a source.",
+   "complexity": 1,
+   "rpcVersion": "1",
+   "deprecated": false,
+   "initialVersion": "5.0.0",
+   "requestFields": [
+    {
+     "valueName": "sourceName",
+     "valueType": "String",
+     "valueDescription": "Source name",
+     "valueRestrictions": null,
+     "valueOptional": true,
+     "valueOptionalBehavior": "Unknown"
+    },
+    {
+     "valueName": "sourceUuid",
+     "valueType": "String",
+     "valueDescription": "Source UUID",
+     "valueRestrictions": null,
+     "valueOptional": true,
+     "valueOptionalBehavior": "Unknown"
+    },
+    {
+     "valueName": "imageFormat",
+     "valueType": "String",
+     "valueDescription": "Image format",
+     "valueRestrictions": null,
+     "valueOptional": false,
+     "valueOptionalBehavior": null
+    },
+    {
+     "valueName": "imageWidth",
+     "valueType": "Number",
+     "valueDescription": "Width",
+     "valueRestrictions": ">= 8, <= 4096",
+     "valueOptional": true,
+     "valueOptionalBehavior": "Source value is used"
+    }
+   ],
+   "responseFields": [
+    {
+     "valueName": "imageData",
+     "valueType": "String",
+     "valueDescription": "Base64 image"
+    }
+   ]
+  }
+ ],
+ "events": [
+  {
+   "eventType": "CurrentProgramSceneChanged",
+   "eventSubscription": "Scenes",
+   "category": "scenes",
+   "description": "The program scene changed.",
+   "complexity": 1,
+   "rpcVersion": "1",
+   "deprecated": false,
+   "initialVersion": "5.0.0",
+   "dataFields": [
+    {
+     "valueName": "sceneName",
+     "valueType": "String",
+     "valueDescription": "Scene name"
+    }
+   ]
+  },
+  {
+   "eventType": "InputMuteStateChanged",
+   "eventSubscription": "Inputs",
+   "category": "inputs",
+   "description": "An input was muted or unmuted.",
+   "complexity": 1,
+   "rpcVersion": "1",
+   "deprecated": false,
+   "initialVersion": "5.0.0",
+   "dataFields": [
+    {
+     "valueName": "inputName",
+     "valueType": "String",
+     "valueDescription": "Input name"
+    }
+   ]
+  },
+  {
+   "eventType": "SceneCreated",
+   "eventSubscription": "Scenes",
+   "category": "scenes",
+   "description": "A scene was created.",
+   "complexity": 1,
+   "rpcVersion": "1",
+   "deprecated": false,
+   "initialVersion": "5.0.0",
+   "dataFields": []
+  }
+ ],
+ "futureKey": {
+  "ignored": true
+ }
+}

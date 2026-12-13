@@ -8,23 +8,27 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/EdamAme-x/simple-obs-cli/internal/spec"
+	"github.com/EdamAme-x/simple-obs-cli/internal/domain/protocol"
 )
 
 var keyRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_.]*$`)
 
-// buildData turns CLI args into requestData.
+// BuildData turns request arguments into requestData.
 //
-//	key=value   value converted using the field's type from the protocol
+//	key=value   typed by the protocol field (without a description: true/false/numbers are guessed)
 //	key:=json   raw JSON value
-//	{...} / -   JSON object (literal / from stdin)
-//	value       positional: fills the next field (uuid fields skipped)
-func buildData(r *spec.Request, args []string, stdin io.Reader) (map[string]any, error) {
+//	a.b=value   nested object field
+//	{...} / -   JSON object, literal or from stdin
+//	value       positional: fills the request's fields in order (UUID and nested fields skipped)
+func BuildData(spec *protocol.Request, args []string, stdin io.Reader) (map[string]any, error) {
 	data := map[string]any{}
 	var positional []string
 	for _, a := range args {
 		switch {
 		case a == "-":
+			if stdin == nil {
+				return nil, fmt.Errorf("no stdin")
+			}
 			b, err := io.ReadAll(stdin)
 			if err != nil {
 				return nil, err
@@ -32,97 +36,92 @@ func buildData(r *spec.Request, args []string, stdin io.Reader) (map[string]any,
 			if err := mergeJSON(data, string(b)); err != nil {
 				return nil, err
 			}
-		case strings.HasPrefix(a, "{"):
+		case strings.HasPrefix(strings.TrimSpace(a), "{"):
 			if err := mergeJSON(data, a); err != nil {
 				return nil, err
 			}
 		default:
-			if k, v, ok := strings.Cut(a, ":="); ok && keyRe.MatchString(k) {
-				var x any
-				if err := json.Unmarshal([]byte(v), &x); err != nil {
-					return nil, fmt.Errorf("%s: invalid JSON: %w", k, err)
-				}
-				setPath(data, k, x)
-				continue
-			}
-			if k, v, ok := strings.Cut(a, "="); ok && keyRe.MatchString(k) {
-				f := field(r, k)
-				if r != nil && f == nil {
-					return nil, fmt.Errorf("unknown argument %q (see: obs-cli help %s)", k, spec.Kebab(r.Type))
-				}
-				x, err := coerce(f, v)
-				if err != nil {
-					return nil, fmt.Errorf("%s: %w", k, err)
-				}
-				setPath(data, k, x)
-				continue
-			}
-			positional = append(positional, a)
-		}
-	}
-	if len(positional) > 0 {
-		if r == nil {
-			return nil, fmt.Errorf("positional value %q needs key=value form here", positional[0])
-		}
-		for _, f := range r.Fields {
-			if len(positional) == 0 {
-				break
-			}
-			if _, set := data[f.Name]; set || strings.HasSuffix(f.Name, "Uuid") || strings.Contains(f.Name, ".") {
-				continue
-			}
-			x, err := coerce(&f, positional[0])
+			ok, err := keyValue(spec, data, a)
 			if err != nil {
-				return nil, fmt.Errorf("%s: %w", f.Name, err)
+				return nil, err
 			}
-			data[f.Name] = x
-			positional = positional[1:]
-		}
-		if len(positional) > 0 {
-			return nil, fmt.Errorf("too many arguments: %v (see: obs-cli help %s)", positional, spec.Kebab(r.Type))
+			if !ok {
+				positional = append(positional, a)
+			}
 		}
 	}
-	return data, nil
+	return data, fillPositional(spec, data, positional)
 }
 
-func field(r *spec.Request, name string) *spec.Field {
-	if r == nil {
+// keyValue handles key=value and key:=json; ok is false for positional values.
+func keyValue(spec *protocol.Request, data map[string]any, a string) (bool, error) {
+	if k, v, ok := strings.Cut(a, ":="); ok && keyRe.MatchString(k) {
+		var x any
+		if err := json.Unmarshal([]byte(v), &x); err != nil {
+			return true, fmt.Errorf("%s: invalid JSON: %w", k, err)
+		}
+		setPath(data, k, x)
+		return true, nil
+	}
+	k, v, ok := strings.Cut(a, "=")
+	if !ok || !keyRe.MatchString(k) {
+		return false, nil
+	}
+	if spec == nil {
+		setPath(data, k, guess(v))
+		return true, nil
+	}
+	f, known := spec.Field(k)
+	if !known {
+		return true, fmt.Errorf("unknown argument %q for %s (see: obs-cli help %s)", k, protocol.Kebab(spec.Type), protocol.Kebab(spec.Type))
+	}
+	x, err := protocol.Coerce(f, v)
+	if err != nil {
+		return true, fmt.Errorf("%s: %w", k, err)
+	}
+	setPath(data, k, x)
+	return true, nil
+}
+
+func fillPositional(spec *protocol.Request, data map[string]any, values []string) error {
+	if len(values) == 0 {
 		return nil
 	}
-	for i, f := range r.Fields {
-		if f.Name == name || strings.HasPrefix(name, f.Name+".") {
-			return &r.Fields[i]
+	if spec == nil {
+		return fmt.Errorf("value %q needs the key=value form (no protocol description for this request)", values[0])
+	}
+	for _, f := range spec.PositionalFields() {
+		if len(values) == 0 {
+			return nil
 		}
+		if _, set := data[f.Name]; set {
+			continue
+		}
+		x, err := protocol.Coerce(&f, values[0])
+		if err != nil {
+			return fmt.Errorf("%s: %w", f.Name, err)
+		}
+		data[f.Name] = x
+		values = values[1:]
+	}
+	if len(values) > 0 {
+		return fmt.Errorf("too many arguments %q (see: obs-cli help %s)", values, protocol.Kebab(spec.Type))
 	}
 	return nil
 }
 
-func coerce(f *spec.Field, v string) (any, error) {
-	if f == nil || f.Type == "String" {
-		return v, nil
+// guess types a value when no protocol description is available.
+func guess(v string) any {
+	if b, err := strconv.ParseBool(v); err == nil && (v == "true" || v == "false") {
+		return b
 	}
-	switch f.Type {
-	case "Number":
-		if i, err := strconv.ParseInt(v, 10, 64); err == nil {
-			return i, nil
-		}
-		n, err := strconv.ParseFloat(v, 64)
-		if err != nil {
-			return nil, fmt.Errorf("expected a number, got %q", v)
-		}
-		return n, nil
-	case "Boolean":
-		b, err := strconv.ParseBool(v)
-		if err != nil {
-			return nil, fmt.Errorf("expected true/false, got %q", v)
-		}
-		return b, nil
+	if i, err := strconv.ParseInt(v, 10, 64); err == nil {
+		return i
 	}
-	var x any
-	if json.Unmarshal([]byte(v), &x) == nil {
-		return x, nil
+	if f, err := strconv.ParseFloat(v, 64); err == nil && !strings.ContainsAny(v, "xXnN") {
+		return f
 	}
-	return v, nil
+	return v
 }
 
 func mergeJSON(dst map[string]any, s string) error {
