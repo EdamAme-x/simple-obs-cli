@@ -4,3 +4,4 @@
 /coverage.out
 *.png
 *.test
+*.whl

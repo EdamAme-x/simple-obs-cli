@@ -22,8 +22,9 @@ No OBS install is needed: tests use the fake server in `internal/obstest`.
 
 ## Releases
 
-Merging to `master` updates a release PR (release-please). Merging that PR tags the
-release, builds binaries with goreleaser, attests them, and publishes the update
+Every push to `master` with a `feat:`, `fix:` or breaking commit since the last tag is
+released automatically: svu picks the next version from the Conventional Commits, the
+workflow tags it, builds binaries with goreleaser, attests them, and publishes the update
 manifest to the `dist` branch, which installers and `obs-cli update` read from
 raw.githubusercontent.com.
 

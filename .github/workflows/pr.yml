@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 jobs:
-  # Squash-merge titles become commits; release-please needs Conventional Commits.
+  # Squash-merge titles become commits; release versions come from Conventional Commits (svu).
   title:
     runs-on: ubuntu-latest
     permissions:

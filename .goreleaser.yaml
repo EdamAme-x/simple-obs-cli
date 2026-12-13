@@ -30,7 +30,23 @@ sboms:
     documents: ["{{ .Binary }}_{{ .Os }}_{{ .Arch }}.sbom.json"]
 
 changelog:
-  disable: true # release-please writes CHANGELOG.md and the release notes
+  use: github # release notes from the commits since the previous tag
+  sort: asc
+  groups:
+    - title: Features
+      regexp: '^.*?feat(\(.+\))??!?:.+$'
+      order: 0
+    - title: Fixes
+      regexp: '^.*?fix(\(.+\))??!?:.+$'
+      order: 1
+    - title: Performance
+      regexp: '^.*?perf(\(.+\))??!?:.+$'
+      order: 2
+    - title: Other
+      order: 999
+  filters:
+    exclude:
+      - '^(docs|test|ci|chore|style)(\(.+\))?:'
 
 release:
-  mode: keep-existing # the release is created by release-please
+  mode: replace # goreleaser creates the release for the tag the workflow pushed
