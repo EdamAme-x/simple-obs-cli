@@ -145,7 +145,7 @@ func newSite(t *testing.T, bin []byte, sum string) *site {
 	mb := m.Encode()
 	mux.HandleFunc("/manifest.json", func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("User-Agent") != "obs-cli-updater" {
-			http.Error(w, "ua", 400)
+			http.Error(w, "ua", http.StatusBadRequest)
 			return
 		}
 		w.Write(mb)

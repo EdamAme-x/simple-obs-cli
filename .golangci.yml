@@ -1,0 +1,42 @@
+version: "2"
+run:
+  timeout: 5m
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - copyloopvar
+    - errorlint
+    - gocritic
+    - gosec
+    - misspell
+    - nilerr
+    - noctx
+    - revive
+    - unconvert
+    - unparam
+    - usestdlibvars
+  settings:
+    gosec:
+      excludes:
+        - G304 # reading files from user-supplied paths is the point of --config / -o
+        - G306 # written files (screenshots, JSON) are meant to be readable
+        - G703 # same as G304: paths come from the user's own flags
+    revive:
+      rules:
+        - name: exported
+          disabled: true
+        - name: package-comments
+          disabled: true
+  exclusions:
+    presets: [std-error-handling]
+    rules:
+      - path: _test\.go
+        linters: [errcheck, gosec, noctx, bodyclose, unparam]
+      - path: internal/obstest/
+        linters: [errcheck, gosec]
+formatters:
+  enable: [gofmt, goimports]
+  settings:
+    goimports:
+      local-prefixes: [github.com/EdamAme-x/simple-obs-cli]

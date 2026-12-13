@@ -76,7 +76,7 @@ func parseGlobals(args []string) (globals, []string, error) {
 					return g, nil, usagef("%s needs a value", name)
 				}
 				i++
-				val = args[i]
+				val = args[i] //nolint:gosec // G602: bounds checked above
 			}
 			*p = val
 			continue

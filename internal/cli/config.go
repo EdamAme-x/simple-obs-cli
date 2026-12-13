@@ -128,7 +128,7 @@ func (a *App) cmdConfig(g globals, args []string) error {
 		if _, err := os.Stat(p); err == nil {
 			return fmt.Errorf("%s already exists", p)
 		}
-		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
 			return err
 		}
 		if err := os.WriteFile(p, []byte(configTemplate), 0o600); err != nil {

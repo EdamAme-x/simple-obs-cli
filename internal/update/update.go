@@ -244,7 +244,7 @@ func Apply(ctx context.Context, c *http.Client, a Asset, target string) error {
 	sum, _ := hex.DecodeString(a.SHA256)
 	err = selfupdate.Apply(bytes.NewReader(b), selfupdate.Options{TargetPath: target, Checksum: sum, Hash: crypto.SHA256})
 	if rerr := selfupdate.RollbackError(err); rerr != nil {
-		return fmt.Errorf("update failed and rollback failed: %w (original: %v)", rerr, err)
+		return fmt.Errorf("update failed and rollback failed: %w (original: %w)", rerr, err)
 	}
 	return err
 }

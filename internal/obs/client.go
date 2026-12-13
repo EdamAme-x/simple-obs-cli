@@ -73,27 +73,28 @@ func Dial(ctx context.Context, url, password string, events uint32) (*Client, er
 		} `json:"authentication"`
 	}
 	if err := c.expect(ctx, 0, &hello); err != nil {
-		conn.CloseNow()
+		_ = conn.CloseNow()
 		return nil, err
 	}
 	c.OBSWebSocketVersion = hello.OBSWebSocketVersion
 	id := map[string]any{"rpcVersion": 1, "eventSubscriptions": events}
 	if a := hello.Authentication; a != nil {
 		if password == "" {
-			conn.CloseNow()
+			_ = conn.CloseNow()
 			return nil, errors.New("OBS requires a password: set it with --password, OBS_PASSWORD or the config file (obs-cli config)")
 		}
 		id["authentication"] = auth(password, a.Salt, a.Challenge)
 	}
 	if err := c.send(ctx, 1, id); err != nil {
-		conn.CloseNow()
+		_ = conn.CloseNow()
 		return nil, err
 	}
 	if err := c.expect(ctx, 2, nil); err != nil {
-		conn.CloseNow()
+		_ = conn.CloseNow()
 		return nil, err
 	}
-	go c.readLoop()
+	// The connection outlives the dial context, so the reader must not use it.
+	go c.readLoop() //nolint:gosec // G118: intentional, see above
 	return c, nil
 }
 
