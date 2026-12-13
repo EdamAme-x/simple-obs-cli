@@ -1,4 +1,4 @@
-package main
+package cli
 
 import (
 	"fmt"
@@ -16,8 +16,8 @@ Usage:
   obs-cli shot [file] [source]    save a screenshot (default: screenshot.png, current scene)
   obs-cli events [names...]       stream events as JSON lines
   obs-cli call <Type> [args]      raw request (vendor or newer requests)
-  obs-cli mcp                     run as an MCP server over stdio
   obs-cli config [init|path]      show resolved connection / create config file
+  obs-cli update [--check]        update to the latest release
   obs-cli help [request|category|event|ai]
 
 Args:  key=value (typed from the protocol)  key:=<json>  '{"k":"v"}'  -  (stdin JSON)
@@ -60,39 +60,39 @@ Output is JSON on stdout; errors go to stderr with exit code 1.
 - Errors:   "code 600" = resource not found, check names with get-scene-list / get-input-list
 `
 
-func cmdHelp(args []string) error {
+func (a *App) cmdHelp(args []string) error {
 	if len(args) == 0 {
-		fmt.Print(usage())
+		fmt.Fprint(a.Stdout, usage())
 		return nil
 	}
 	q := strings.Join(args, " ")
 	switch strings.ToLower(q) {
 	case "ai", "--ai", "llm":
-		fmt.Print(aiHead + "\n" + spec.Reference())
+		fmt.Fprint(a.Stdout, aiHead + "\n" + spec.Reference())
 		return nil
 	case "events":
 		for _, e := range spec.Events {
-			fmt.Printf("%-36s %s\n", e.Type, strings.SplitN(e.Desc, "\n", 2)[0])
+			fmt.Fprintf(a.Stdout, "%-36s %s\n", e.Type, strings.SplitN(e.Desc, "\n", 2)[0])
 		}
 		return nil
 	}
 	if r := spec.FindRequest(q); r != nil {
-		fmt.Print(r.Detail())
+		fmt.Fprint(a.Stdout, r.Detail())
 		return nil
 	}
 	if e := spec.FindEvent(q); e != nil {
-		fmt.Print(e.Detail())
+		fmt.Fprint(a.Stdout, e.Detail())
 		return nil
 	}
 	if rs := spec.ByCategory(q); len(rs) > 0 {
 		for _, r := range rs {
-			fmt.Println(r.Signature())
+			fmt.Fprintln(a.Stdout, r.Signature())
 		}
 		return nil
 	}
 	if s := spec.Suggest(q); len(s) > 0 {
-		fmt.Println(strings.Join(s, "\n"))
+		fmt.Fprintln(a.Stdout, strings.Join(s, "\n"))
 		return nil
 	}
-	return fmt.Errorf("no help for %q", q)
+	return usagef("no help for %q", q)
 }

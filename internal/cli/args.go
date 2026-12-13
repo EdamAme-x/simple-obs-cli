@@ -1,10 +1,9 @@
-package main
+package cli
 
 import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"os"
 	"regexp"
 	"strconv"
 	"strings"
@@ -20,13 +19,13 @@ var keyRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_.]*$`)
 //	key:=json   raw JSON value
 //	{...} / -   JSON object (literal / from stdin)
 //	value       positional: fills the next field (uuid fields skipped)
-func buildData(r *spec.Request, args []string) (map[string]any, error) {
+func buildData(r *spec.Request, args []string, stdin io.Reader) (map[string]any, error) {
 	data := map[string]any{}
 	var positional []string
 	for _, a := range args {
 		switch {
 		case a == "-":
-			b, err := io.ReadAll(os.Stdin)
+			b, err := io.ReadAll(stdin)
 			if err != nil {
 				return nil, err
 			}

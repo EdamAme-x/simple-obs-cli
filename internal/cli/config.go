@@ -1,4 +1,4 @@
-package main
+package cli
 
 import (
 	"fmt"
@@ -114,14 +114,14 @@ func first(v ...string) string {
 	return ""
 }
 
-func cmdConfig(g globals, args []string) error {
+func (a *App) cmdConfig(g globals, args []string) error {
 	sub := ""
 	if len(args) > 0 {
 		sub = args[0]
 	}
 	switch sub {
 	case "path":
-		fmt.Println(first(g.config, os.Getenv("OBS_CLI_CONFIG"), defaultConfigPath()))
+		a.println(first(g.config, os.Getenv("OBS_CLI_CONFIG"), defaultConfigPath()))
 		return nil
 	case "init":
 		p := first(g.config, os.Getenv("OBS_CLI_CONFIG"), defaultConfigPath())
@@ -134,11 +134,11 @@ func cmdConfig(g globals, args []string) error {
 		if err := os.WriteFile(p, []byte(configTemplate), 0o600); err != nil {
 			return err
 		}
-		fmt.Println(p)
+		a.println(p)
 		return nil
 	case "":
 	default:
-		return fmt.Errorf("usage: obs-cli config [init|path]")
+		return usagef("usage: obs-cli config [init|path]")
 	}
 	s, err := resolve(g)
 	if err != nil {
@@ -148,11 +148,14 @@ func cmdConfig(g globals, args []string) error {
 	if s.Password != "" {
 		pw = "(set)"
 	}
-	fmt.Printf("url:      %s  [%s]\npassword: %s\ntimeout:  %s\nconfig:   %s\n", s.URL, s.Source, pw, s.Timeout, first(s.ConfigPath, "(none, "+defaultConfigPath()+")"))
+	a.printf("url:      %s  [%s]\npassword: %s\ntimeout:  %s\nconfig:   %s\n", s.URL, s.Source, pw, s.Timeout, first(s.ConfigPath, "(none, "+defaultConfigPath()+")"))
 	if s.Local != nil {
-		fmt.Printf("obs:      %s (enabled=%v auth=%v port=%d)\n", s.Local.Path, s.Local.ServerEnabled, s.Local.AuthRequired, s.Local.ServerPort)
+		a.printf("obs:      %s (enabled=%v auth=%v port=%d)\n", s.Local.Path, s.Local.ServerEnabled, s.Local.AuthRequired, s.Local.ServerPort)
 	} else {
-		fmt.Println("obs:      settings not found on this machine")
+		a.println("obs:      settings not found on this machine")
 	}
 	return nil
 }
+
+func (a *App) printf(format string, v ...any) { fmt.Fprintf(a.Stdout, format, v...) }
+func (a *App) println(v ...any)               { fmt.Fprintln(a.Stdout, v...) }
