@@ -118,14 +118,20 @@ func TestExampleArg(t *testing.T) {
 }
 
 func TestQuote(t *testing.T) {
-	for in, want := range map[string]string{
-		"/tmp/a/config.toml": "/tmp/a/config.toml",
-		"/tmp/a b/c":         "'/tmp/a b/c'",
-		"/tmp/it's":          `'/tmp/it'\''s'`,
-		`C:\Users\x\c.toml`:  `C:\Users\x\c.toml`,
+	for _, c := range []struct{ goos, in, want string }{
+		{"linux", "/tmp/a/config.toml", "/tmp/a/config.toml"},
+		{"linux", "/tmp/a b/c", "'/tmp/a b/c'"},
+		{"darwin", "/tmp/it's", `'/tmp/it'\''s'`},
+		{"linux", "/tmp/RUNNER~1/c", "/tmp/RUNNER~1/c"},
+		{"linux", "~/c", "'~/c'"},
+		{"windows", `C:\Users\RUNNER~1\c.toml`, `C:\Users\RUNNER~1\c.toml`},
+		{"windows", `C:\Users\A B\c.toml`, `"C:\Users\A B\c.toml"`},
 	} {
-		if got := quote(in); got != want {
-			t.Errorf("%q: %s", in, got)
+		if got := quoteFor(c.goos, c.in); got != c.want {
+			t.Errorf("%s %q: %s", c.goos, c.in, got)
 		}
+	}
+	if quote("x") != "x" {
+		t.Fatal(quote("x"))
 	}
 }

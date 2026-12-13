@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"fmt"
+	"runtime"
 	"strings"
 
 	"github.com/EdamAme-x/simple-obs-cli/internal/infra/configfile"
@@ -66,9 +67,17 @@ func createTempConfig(e *env) error {
 	)
 }
 
-// quote wraps s in quotes when a shell would split it.
-func quote(s string) string {
-	if strings.ContainsAny(s, " \t'\"$&;|<>()*?[]#~") {
+// quote makes s safe to paste into the platform's usual shell.
+func quote(s string) string { return quoteFor(runtime.GOOS, s) }
+
+func quoteFor(goos, s string) string {
+	if goos == "windows" { // cmd.exe and PowerShell both accept double quotes
+		if strings.ContainsAny(s, " &|<>^()'%$`;,") {
+			return `"` + s + `"`
+		}
+		return s
+	}
+	if strings.ContainsAny(s, " \t'\"$&;|<>()*?[]#`\\") || strings.HasPrefix(s, "~") {
 		return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 	}
 	return s

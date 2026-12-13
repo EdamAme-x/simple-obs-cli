@@ -63,5 +63,18 @@ func (d Dir) Write(key string, data []byte) error {
 	if err := tmp.Close(); err != nil {
 		return err
 	}
-	return os.Rename(tmp.Name(), p)
+	return renameRetry(tmp.Name(), p)
+}
+
+// renameRetry retries briefly: on Windows a rename over a file that another
+// obs-cli process is reading fails with "Access is denied" until it closes it.
+func renameRetry(from, to string) error {
+	var err error
+	for i := range 20 {
+		if err = os.Rename(from, to); err == nil {
+			return nil
+		}
+		time.Sleep(time.Duration(i+1) * 5 * time.Millisecond)
+	}
+	return err
 }

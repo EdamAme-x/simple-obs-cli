@@ -79,7 +79,7 @@ func TestQuotedTempPath(t *testing.T) {
 	t.Setenv("TMPDIR", dir)
 	t.Setenv("TMP", dir)
 	t.Setenv("TEMP", dir)
-	if r := x.ok("config", "temp"); !strings.Contains(r.Out, "--config '") {
+	if r := x.ok("config", "temp"); !strings.Contains(r.Out, "--config '") && !strings.Contains(r.Out, `--config "`) {
 		t.Fatalf("path with a space must be quoted:\n%s", r.Out)
 	}
 }
