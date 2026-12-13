@@ -76,6 +76,26 @@ func TestRealOBS(t *testing.T) {
 		t.Fatalf("enabled: %v", en)
 	}
 
+	// Nested settings: changing font.size keeps font.face and the other values.
+	text := scene + "-text"
+	value("create-input", "--scene-name", scene, "--input-name", text, "--input-kind", "text_ft2_source_v2",
+		`inputSettings:={"text":"Hi","font":{"face":"Sans","size":48,"style":"Bold"}}`)
+	ok("set-input-settings", text, "inputSettings.font.size=96", "--input-settings.text", "Changed")
+	set := value("get-input-settings", text)["inputSettings"].(map[string]any)
+	if font := set["font"].(map[string]any); font["face"] != "Sans" || font["size"] != float64(96) || font["style"] != "Bold" || set["text"] != "Changed" {
+		t.Fatalf("nested settings: %v", set)
+	}
+	value("create-source-filter", "--source-name", text, "--filter-name", "cc", "--filter-kind", "color_filter_v2", `filterSettings:={"opacity":0.5}`)
+	ok("set-source-filter-settings", text, "cc", "filterSettings.brightness=0.2")
+	if fs := value("get-source-filter", text, "cc")["filterSettings"].(map[string]any); fs["opacity"] != 0.5 || fs["brightness"] != 0.2 {
+		t.Fatalf("filter settings: %v", fs)
+	}
+	ok("set-scene-item-transform", "sceneName="+scene, fmt.Sprint("sceneItemId=", in["sceneItemId"]), "sceneItemTransform.rotation=15", "sceneItemTransform.positionX=200")
+	tr := value("get-scene-item-transform", scene, fmt.Sprint(in["sceneItemId"]))["sceneItemTransform"].(map[string]any)
+	if tr["rotation"] != float64(15) || tr["positionX"] != float64(200) {
+		t.Fatalf("transform: %v", tr)
+	}
+
 	// Screenshot: a real PNG of the scene.
 	png := filepath.Join(dir, "shot.png")
 	ok("shot", png)

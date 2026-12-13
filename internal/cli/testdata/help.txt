@@ -21,6 +21,7 @@ Requests:
   Every obs-websocket request is a command in kebab-case (GetSceneList -> get-scene-list).
     key=value     value typed by the protocol (number, boolean, object)
     --key value   the same; --scene-name X, --sceneName=X ("--" ends these flags)
+  Nested settings (inputSettings.font.size=96) keep their sibling values; overlay=false replaces.
     key:=json     raw JSON value               a.b=value   nested field
     '{"k":"v"}'   JSON object                  -           JSON object from stdin
     value         fills the request's fields in order: obs-cli set-input-mute Mic true

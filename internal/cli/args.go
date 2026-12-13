@@ -74,14 +74,18 @@ func flagArg(spec *protocol.Request, flag string, next []string) (kv string, use
 	name, value, hasValue := strings.Cut(flag, "=")
 	var key string
 	boolean := false
+	head, sub, nested := strings.Cut(name, ".") // --input-settings.font.size: the rest is a path inside the field
 	if spec != nil {
-		f, ok := spec.FieldByFlag(name)
+		f, ok := spec.FieldByFlag(head)
 		if !ok {
-			return "", 0, fmt.Errorf("unknown argument --%s for %s (see: obs-cli help %s)", name, protocol.Kebab(spec.Type), protocol.Kebab(spec.Type))
+			return "", 0, fmt.Errorf("unknown argument --%s for %s (see: obs-cli help %s)", head, protocol.Kebab(spec.Type), protocol.Kebab(spec.Type))
 		}
-		key, boolean = f.Name, f.Type == "Boolean"
+		key, boolean = f.Name, f.Type == "Boolean" && !nested
 	} else {
-		key = lowerFirst(protocol.Pascal(name))
+		key = lowerFirst(protocol.Pascal(head))
+	}
+	if nested {
+		key += "." + sub
 	}
 	if !keyRe.MatchString(key) {
 		return "", 0, fmt.Errorf("invalid argument --%s", name)

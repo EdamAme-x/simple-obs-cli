@@ -53,6 +53,7 @@ func (a *App) runRequest(ctx context.Context, e *env, name string, args []string
 	if len(data) == 0 {
 		data = nil
 	}
+	usecase.MergeNestedSettings(ctx, sess.OBS, sess.Protocol(), req.Spec, data)
 	res, err := sess.OBS.Call(ctx, req.Type, data)
 	if err != nil {
 		return explainRequestError(err, sess, name)

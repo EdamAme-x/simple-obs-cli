@@ -163,6 +163,7 @@ Requests:
   Every obs-websocket request is a command in kebab-case (GetSceneList -> get-scene-list).
     key=value     value typed by the protocol (number, boolean, object)
     --key value   the same; --scene-name X, --sceneName=X ("--" ends these flags)
+  Nested settings (inputSettings.font.size=96) keep their sibling values; overlay=false replaces.
     key:=json     raw JSON value               a.b=value   nested field
     '{"k":"v"}'   JSON object                  -           JSON object from stdin
     value         fills the request's fields in order: obs-cli set-input-mute Mic true
@@ -253,6 +254,8 @@ obs-cli controls a running OBS Studio over obs-websocket v5. The connection is a
 Rules:
 - Run: obs-cli <request> key=value ...   (kebab-case or PascalCase names)
   --key value / --key=value also work (--scene-name X); a boolean flag alone means true.
+- Nested settings: inputSettings.font.size=96 changes only that value (obs-cli merges it into the
+  current settings); add overlay=false to replace the whole settings object.
 - Use --json for machine-readable output: one JSON document on stdout; errors and notices
   are JSON lines on stderr ({"error": {...}}, {"notice": {...}}).
 - Exit codes: 0 ok, 1 error, 2 usage error, 3 cannot connect to OBS, 4 OBS rejected the request.

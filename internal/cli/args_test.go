@@ -155,3 +155,18 @@ func FuzzRawMessage(f *testing.F) {
 		}
 	})
 }
+
+func TestNestedFlags(t *testing.T) {
+	set := &protocol.Request{Type: "SetInputSettings", Fields: []protocol.Field{
+		{Name: "inputName", Type: "String"}, {Name: "inputSettings", Type: "Object"}, {Name: "overlay", Type: "Boolean"}}}
+	got, err := BuildData(set, []string{"--input-name", "T", "--input-settings.font.size", "96", "--input-settings.text=Hi", "--input-settings.on", "true"}, nil)
+	if b, _ := json.Marshal(got); err != nil || string(b) != `{"inputName":"T","inputSettings":{"font":{"size":96},"on":true,"text":"Hi"}}` {
+		t.Fatalf("%s %v", b, err)
+	}
+	if _, err := BuildData(set, []string{"--nope.x", "1"}, nil); err == nil || !strings.Contains(err.Error(), "--nope for") {
+		t.Fatal(err)
+	}
+	if got, _ := BuildData(nil, []string{"--input-settings.a", "1"}, nil); !reflect.DeepEqual(got, map[string]any{"inputSettings": map[string]any{"a": int64(1)}}) {
+		t.Fatalf("%v", got)
+	}
+}
