@@ -20,7 +20,11 @@ e2e:
 	scripts/test-publish-manifest.sh
 
 fuzz:
-	go test -run='^$$' -fuzz=FuzzBuildData -fuzztime=60s ./internal/cli
+	go test -run='^$$' -fuzz='^FuzzBuildData$$' -fuzztime=30s ./internal/cli
+	for f in FuzzNaming FuzzParse FuzzCoerce; do go test -run='^$$' -fuzz="^$$f\$$" -fuzztime=30s ./internal/domain/protocol || exit 1; done
+	for f in FuzzManifestRoundTrip FuzzNewer; do go test -run='^$$' -fuzz="^$$f\$$" -fuzztime=30s ./internal/domain/release || exit 1; done
+	go test -run='^$$' -fuzz='^FuzzLoad$$' -fuzztime=30s ./internal/domain/updatecheck
+	go test -run='^$$' -fuzz='^FuzzResolve$$' -fuzztime=30s ./internal/domain/connection
 
 vuln:
 	go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...

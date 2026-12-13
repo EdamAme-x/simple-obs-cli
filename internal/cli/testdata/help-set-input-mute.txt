@@ -1,0 +1,11 @@
+set-input-mute  (SetInputMute, category: inputs, since obs-websocket 5.0.0)
+
+Mutes or unmutes an input.
+
+Arguments:
+  inputName                    String         Input name (optional)
+  inputUuid                    String         Input UUID (optional)
+  inputMuted                   Boolean        Muted (required)
+
+Example:
+  obs-cli set-input-mute inputName=... inputMuted=true

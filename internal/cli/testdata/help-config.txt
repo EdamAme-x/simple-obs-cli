@@ -1,0 +1,34 @@
+Usage: obs-cli config [init|path|temp]
+
+Show the connection settings (init/temp: create a config file, path: show where)
+
+Settings are taken from, in order: flags, environment variables, the config
+file, OBS's own WebSocket settings on this machine, defaults.
+
+Subcommands:
+  config          show the resolved settings and where each came from
+  config path     print the config file location
+  config init     create the config file (never overwrites)
+  config temp     create a new config file in the temp directory and print its path
+
+Temporary settings (scripts, CI, AI agents): do not edit the user's config file.
+Run "obs-cli config temp", edit the printed file, then pass it to each command:
+  obs-cli --config <file> status        or   OBS_CLI_CONFIG=<file> obs-cli status
+
+Config file (TOML):
+  # obs-cli configuration. Remove the leading "# " to set a value.
+  # Values left unset are detected from OBS's own WebSocket settings.
+  
+  # url = "ws://127.0.0.1:4455"   # obs-websocket address
+  # password = ""                 # obs-websocket password
+  # timeout = "5s"                # connect / request timeout
+  # json = false                  # JSON-only output (same as --json)
+  # update_notice = true          # show "new version available" (same as --no-update-notice when false)
+
+Examples:
+  obs-cli config
+  obs-cli config init
+  obs-cli config temp
+  obs-cli --config remote.toml status
+
+Global flags: see obs-cli help

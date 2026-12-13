@@ -1,0 +1,77 @@
+obs-cli dev - Simple CLI for OBS Studio (obs-websocket v5)
+
+Usage:
+  obs-cli <command> [args] [flags]
+  obs-cli <request> [args] [flags]   any obs-websocket request, e.g. obs-cli get-scene-list
+
+Commands:
+  status                           Show OBS version, current scene, streaming/recording state, FPS and CPU
+  scene [name]                     List scenes, or switch the program scene to <name>
+  shot [file] [source]             Save a screenshot of a scene or source (default: screenshot.png, current scene)
+  events [names...]                Stream events as JSON lines until interrupted (optionally only <names>)
+  call <RequestType> [args]        Send a request by its exact name (vendor, new or unlisted requests)
+  config [init|path|temp]          Show the connection settings (init/temp: create a config file, path: show where)
+  update [--check|--force|--to V]  Update obs-cli to the latest release (verifies SHA-256)
+  version                          Print the obs-cli version
+  help [topic]                     Help for a command, request, category or event (also: requests, events, ai)
+
+Requests:
+  Every obs-websocket request is a command in kebab-case (GetSceneList -> get-scene-list).
+    key=value     value typed by the protocol (number, boolean, object)
+    key:=json     raw JSON value               a.b=value   nested field
+    '{"k":"v"}'   JSON object                  -           JSON object from stdin
+    value         fills the request's fields in order: obs-cli set-input-mute Mic true
+  Requests obs-cli does not know are sent to OBS unchanged, so new OBS features work at once.
+  The protocol description matching the connected OBS is downloaded once and cached.
+
+Flags:
+  --url URL                obs-websocket URL (default: from OBS's settings, else ws://127.0.0.1:4455)
+  --password PASSWORD      obs-websocket password (default: from OBS's settings for local connections)
+  --timeout TIMEOUT        connect/request timeout, e.g. 5s or 500ms (default 5s)
+  --config CONFIG          config file (default: $CONFIG/obs-cli/config.toml)
+  -o, --out OUT            write the response to a file; image data is decoded (e.g. -o shot.png)
+  --compact                print JSON on one line
+  --json                   JSON-only output: results on stdout, errors and notices as JSON on stderr
+  --no-update-notice       do not check for or print the new-version notice
+  -h, --help               show help for the command
+
+Environment:
+  OBS_URL, OBS_PASSWORD, OBS_TIMEOUT   connection settings, like --url/--password/--timeout
+  OBS_CLI_CONFIG                       config file path, like --config
+  OBS_CLI_JSON=1                       JSON-only output, like --json
+  OBS_CLI_NO_UPDATE_NOTICE=1           no update check or notice, like --no-update-notice
+  OBS_CLI_CACHE_DIR                    where the protocol and update state are cached
+  OBS_CLI_PROTOCOL_URL                 protocol.json URL template; {ref} is the obs-websocket version or master
+  OBS_CLI_DIST_URL                     release manifest location for update (internal mirrors)
+
+Output:
+  Results are JSON on stdout. Errors and notices go to stderr (as JSON lines with --json).
+  Exit codes: 0 success, 1 error, 2 invalid command line, 3 cannot connect to OBS, 4 OBS rejected the request
+
+Requests (protocol latest, download):  obs-cli help <request|category>
+  general:
+    get-version get-stats trigger-hotkey-by-key-sequence
+  inputs:
+    set-input-mute set-input-volume set-input-settings
+  record:
+    get-record-status start-record
+  scenes:
+    get-scene-list get-current-program-scene set-current-program-scene
+  sources:
+    get-source-screenshot
+  stream:
+    get-stream-status
+
+Examples:
+  obs-cli status
+  obs-cli scene "Scene 2"
+  obs-cli set-input-volume inputName=Mic inputVolumeDb=-10
+  obs-cli toggle-record
+  obs-cli shot out.png
+  obs-cli events CurrentProgramSceneChanged
+  obs-cli help get-scene-list
+  obs-cli help ai
+
+Setup: in OBS, enable Tools > WebSocket Server Settings > Enable WebSocket server.
+Settings: "obs-cli config" shows them. For temporary settings run "obs-cli config temp"
+  (creates a new file under $TMP), edit it, and pass --config <file>.

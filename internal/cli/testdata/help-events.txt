@@ -1,0 +1,18 @@
+Usage: obs-cli events [names...]
+
+Stream events as JSON lines until interrupted (optionally only <names>)
+
+Prints one JSON object per event: {"eventType": ..., "eventData": ...}.
+Names accept any spelling (CurrentProgramSceneChanged or current-program-scene-changed).
+High-volume events (volume meters etc.) are not subscribed.
+
+Examples:
+  obs-cli events
+  obs-cli events CurrentProgramSceneChanged InputMuteStateChanged
+
+Global flags: see obs-cli help
+
+Events:
+  CurrentProgramSceneChanged               The program scene changed.
+  InputMuteStateChanged                    An input was muted or unmuted.
+  SceneCreated                             A scene was created.

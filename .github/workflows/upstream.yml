@@ -29,3 +29,5 @@ jobs:
         run: curl -fsSL --retry 3 -o "$RUNNER_TEMP/protocol.json" "https://raw.githubusercontent.com/obsproject/obs-websocket/${REF}/docs/generated/protocol.json"
       - name: parse
         run: OBS_CLI_UPSTREAM_PROTOCOL="$RUNNER_TEMP/protocol.json" go test -run TestUpstreamProtocol -v ./internal/domain/protocol
+      - name: help and examples for every upstream request
+        run: OBS_CLI_UPSTREAM_PROTOCOL="$RUNNER_TEMP/protocol.json" go test -run 'TestEvery|TestKebabNamesAreUnique' -v ./internal/cli

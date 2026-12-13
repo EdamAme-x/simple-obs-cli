@@ -1,0 +1,47 @@
+# obs-cli reference for AI agents
+obs-cli controls a running OBS Studio over obs-websocket v5. The connection is auto-detected.
+
+Rules:
+- Run: obs-cli <request> key=value ...   (kebab-case or PascalCase names)
+- Use --json for machine-readable output: one JSON document on stdout; errors and notices
+  are JSON lines on stderr ({"error": {...}}, {"notice": {...}}).
+- Exit codes: 0 ok, 1 error, 2 usage error, 3 cannot connect to OBS, 4 OBS rejected the request.
+- Types: key=value is converted by the field type; key:=<json> for objects/arrays;
+  dotted keys for nested fields (keyModifiers.shift=true); '{...}' or - (stdin) for whole objects.
+- Details for one request: obs-cli help <request> [--json]
+- Shortcuts: status | scene [name] | shot [file] [source] | events [names...]
+- Images: add -o out.png to a request that returns imageData to save the decoded image.
+- Unknown request names are passed to OBS unchanged.
+- Connection settings: never edit the user's config file. Run "obs-cli config temp", edit the
+  printed file, then add --config <file> to every command (or set OBS_CLI_CONFIG=<file>).
+- If stderr shows an update notice, run "obs-cli update" first, then continue.
+
+## Requests (protocol latest; name arg:type, ? = optional, -> response)
+
+### general
+- get-version -> {obsVersion:str, obsWebSocketVersion:str, availableRequests:str[]}  # Returns version information.
+- get-stats -> {activeFps:num, cpuUsage:num}  # Returns performance statistics.
+- trigger-hotkey-by-key-sequence keyId?:str keyModifiers?:obj keyModifiers.shift?:bool -> {}  # Triggers a hotkey by key sequence.
+
+### inputs
+- set-input-mute inputName?:str inputUuid?:str inputMuted:bool -> {}  # Mutes or unmutes an input.
+- set-input-volume inputName?:str inputUuid?:str inputVolumeMul?:num inputVolumeDb?:num -> {}  # Sets input volume.
+- set-input-settings inputName?:str inputUuid?:str inputSettings:obj overlay?:bool -> {}  # Sets input settings.
+
+### record
+- get-record-status -> {outputActive:bool, outputPaused:bool}  # Returns record state.
+- start-record -> {}  # Starts recording.
+
+### scenes
+- get-scene-list -> {currentProgramSceneName:str, scenes:obj[]}  # Lists scenes.
+- get-current-program-scene -> {sceneName:str}  # Returns the current program scene.
+- set-current-program-scene sceneName?:str sceneUuid?:str -> {}  # Switches the program scene.
+
+### sources
+- get-source-screenshot sourceName?:str sourceUuid?:str imageFormat:str imageWidth?:num -> {imageData:str}  # Returns a Base64 screenshot of a source.
+
+### stream
+- get-stream-status -> {outputActive:bool}  # Returns stream state.
+
+## Events (obs-cli events [names...])
+CurrentProgramSceneChanged, InputMuteStateChanged, SceneCreated
