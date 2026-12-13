@@ -37,8 +37,10 @@ jobs:
       - name: PSScriptAnalyzer
         shell: pwsh
         run: |
-          Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
-          $r = Invoke-ScriptAnalyzer -Path install.ps1, scripts/test-install.ps1 -Severity Warning, Error -ExcludeRule PSAvoidUsingWriteHost
+          if (-not (Get-Module -ListAvailable PSScriptAnalyzer)) { Install-Module PSScriptAnalyzer -Force -Scope CurrentUser }
+          $r = foreach ($f in 'install.ps1', 'scripts/test-install.ps1') {
+            Invoke-ScriptAnalyzer -Path $f -Severity Warning, Error -ExcludeRule PSAvoidUsingWriteHost
+          }
           $r | Format-Table -AutoSize
           if ($r) { exit 1 }
 

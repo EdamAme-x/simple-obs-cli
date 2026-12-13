@@ -35,12 +35,13 @@ run_install() { # extra env...
 # 1. latest
 run_install >/dev/null 2>&1 || fail "install latest"
 [ "$("$work/home/bin/obs-cli" version)" = v9.9.9 ] || fail "latest version"
-grep -qF "export PATH=\"$work/home/bin:\$PATH\"" "$work/home/.bashrc" || fail "PATH not added"
+rc="$work/home/.bashrc"; [ "$os" = darwin ] && rc="$work/home/.bash_profile"
+grep -qF "export PATH=\"$work/home/bin:\$PATH\"" "$rc" || fail "PATH not added to $rc"
 ok "install latest + PATH"
 
 # 2. idempotent profile edit
 run_install >/dev/null 2>&1 || fail "reinstall"
-[ "$(grep -c 'export PATH' "$work/home/.bashrc")" = 1 ] || fail "PATH added twice"
+[ "$(grep -c 'export PATH' "$rc")" = 1 ] || fail "PATH added twice"
 ok "reinstall is idempotent"
 
 # 3. pinned version, with and without the v prefix
