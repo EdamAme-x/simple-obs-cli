@@ -25,6 +25,7 @@ obs-cli status
 obs-cli scene "Scene 2"
 obs-cli set-input-mute Mic true
 obs-cli set-input-volume inputName=Mic inputVolumeDb=-10
+obs-cli create-scene --scene-name Intro   # --key value works too
 obs-cli toggle-record
 obs-cli shot out.png
 obs-cli events CurrentProgramSceneChanged

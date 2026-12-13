@@ -11,6 +11,9 @@ import (
 type Options struct {
 	Config, URL, Password, Timeout, Out string
 	Compact, JSON, NoUpdateNotice, Help bool
+	// Literal is how many trailing arguments came after "--" (-1: none).
+	// Request arguments there are never read as --key flags.
+	Literal int
 }
 
 type flagSpec struct {
@@ -51,11 +54,12 @@ func findFlag(name string) *flagSpec {
 
 // ParseOptions extracts global flags and returns the remaining arguments.
 func ParseOptions(args []string) (Options, []string, error) {
-	var o Options
+	o := Options{Literal: -1}
 	var rest []string
 	for i := 0; i < len(args); i++ {
 		a := args[i]
 		if a == "--" {
+			o.Literal = len(args) - i - 1
 			return o, append(rest, args[i+1:]...), nil
 		}
 		name, val, hasVal := strings.Cut(a, "=")

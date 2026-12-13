@@ -46,7 +46,7 @@ func (a *App) runRequest(ctx context.Context, e *env, name string, args []string
 	if exact && req.Spec == nil {
 		req.Type = name
 	}
-	data, err := BuildData(req.Spec, args, a.Stdin)
+	data, err := BuildData(req.Spec, withLiteral(args, e.opts.Literal), a.Stdin)
 	if err != nil {
 		return usageError{err}
 	}
@@ -106,4 +106,15 @@ func (a *App) writeOut(e *env, res []byte) error {
 		abs = e.opts.Out
 	}
 	return e.out.Message(abs, map[string]any{"path": abs, "bytes": len(data)})
+}
+
+// withLiteral puts back the "--" that ended flag parsing, so that BuildData
+// reads the arguments after it as plain values.
+func withLiteral(args []string, literal int) []string {
+	if literal < 0 {
+		return args
+	}
+	at := max(len(args)-literal, 0)
+	out := make([]string, 0, len(args)+1)
+	return append(append(append(out, args[:at]...), "--"), args[at:]...)
 }

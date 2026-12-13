@@ -19,6 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: release
     permissions:
+      actions: read # wait for CI on this commit
       contents: write # push the tag, create the release, push the dist branch
       id-token: write # build provenance
       attestations: write
@@ -26,6 +27,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      - name: wait for CI on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for _ in $(seq 120); do
+            r=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&per_page=1" \
+              --jq '.workflow_runs[0] | "\(.status) \(.conclusion)"')
+            echo "ci: $r"
+            case "$r" in
+              "completed success") exit 0 ;;
+              completed*) echo "::error::CI did not pass on $GITHUB_SHA"; exit 1 ;;
+            esac
+            sleep 30
+          done
+          echo "::error::timed out waiting for CI"; exit 1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
@@ -35,7 +51,7 @@ jobs:
           GOTOOLCHAIN: auto # svu needs a newer Go than go.mod; fetched checksum-verified
         run: |
           svu() { go run github.com/caarlos0/svu/v3@v3.4.4 "$@"; }
-          current=$(svu current) next=$(svu next --v0)
+          current=$(svu current) next=$(svu next)
           echo "current=$current next=$next"
           if [ "$current" != "$next" ]; then echo "tag=$next" >> "$GITHUB_OUTPUT"; fi
       - if: steps.version.outputs.tag

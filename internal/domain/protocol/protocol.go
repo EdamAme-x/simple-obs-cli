@@ -150,6 +150,18 @@ func (r *Request) Field(key string) (*Field, bool) {
 	return nil, false
 }
 
+// FieldByFlag finds a top-level field from a flag name in any spelling:
+// scene-name, sceneName and scene_name all match sceneName.
+func (r *Request) FieldByFlag(name string) (*Field, bool) {
+	n := Normalize(name)
+	for i, f := range r.Fields {
+		if !strings.Contains(f.Name, ".") && Normalize(f.Name) == n {
+			return &r.Fields[i], true
+		}
+	}
+	return nil, false
+}
+
 // PositionalFields are the fields bare CLI values fill, in order: everything
 // except UUID alternatives and nested sub-fields.
 func (r *Request) PositionalFields() []Field {

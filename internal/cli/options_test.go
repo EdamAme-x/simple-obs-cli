@@ -7,7 +7,7 @@ import (
 
 func TestParseOptions(t *testing.T) {
 	o, rest, err := ParseOptions([]string{"scene", "--url", "ws://x", "--password=p", "A", "--json", "-o", "f", "--compact", "--no-update-notice", "-h", "--timeout", "1s", "--config", "c", "--", "--json"})
-	want := Options{URL: "ws://x", Password: "p", JSON: true, Out: "f", Compact: true, NoUpdateNotice: true, Help: true, Timeout: "1s", Config: "c"}
+	want := Options{URL: "ws://x", Password: "p", JSON: true, Out: "f", Compact: true, NoUpdateNotice: true, Help: true, Timeout: "1s", Config: "c", Literal: 1}
 	if err != nil || o != want || !reflect.DeepEqual(rest, []string{"scene", "A", "--json"}) {
 		t.Fatalf("%+v %v %v", o, rest, err)
 	}

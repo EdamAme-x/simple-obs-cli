@@ -19,12 +19,27 @@ var keyRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_.]*$`)
 //	key:=json   raw JSON value
 //	a.b=value   nested object field
 //	{...} / -   JSON object, literal or from stdin
+//	--key value / --key=value   the same as key=value; key in any spelling (--scene-name)
+//	--          later arguments are never --key flags
 //	value       positional: fills the request's fields in order (UUID and nested fields skipped)
 func BuildData(spec *protocol.Request, args []string, stdin io.Reader) (map[string]any, error) {
 	data := map[string]any{}
 	var positional []string
-	for _, a := range args {
+	literal := false
+	for i := 0; i < len(args); i++ {
+		a := args[i]
 		switch {
+		case a == "--" && !literal:
+			literal = true
+		case !literal && len(a) > 2 && strings.HasPrefix(a, "--"):
+			kv, used, err := flagArg(spec, a[2:], args[i+1:])
+			if err != nil {
+				return nil, err
+			}
+			i += used
+			if _, err := keyValue(spec, data, kv); err != nil {
+				return nil, err
+			}
 		case a == "-":
 			if stdin == nil {
 				return nil, fmt.Errorf("no stdin")
@@ -51,6 +66,43 @@ func BuildData(spec *protocol.Request, args []string, stdin io.Reader) (map[stri
 		}
 	}
 	return data, fillPositional(spec, data, positional)
+}
+
+// flagArg turns --name[=value] (value from the next argument if needed) into
+// key=value; used is how many following arguments it consumed.
+func flagArg(spec *protocol.Request, flag string, next []string) (kv string, used int, err error) {
+	name, value, hasValue := strings.Cut(flag, "=")
+	var key string
+	boolean := false
+	if spec != nil {
+		f, ok := spec.FieldByFlag(name)
+		if !ok {
+			return "", 0, fmt.Errorf("unknown argument --%s for %s (see: obs-cli help %s)", name, protocol.Kebab(spec.Type), protocol.Kebab(spec.Type))
+		}
+		key, boolean = f.Name, f.Type == "Boolean"
+	} else {
+		key = lowerFirst(protocol.Pascal(name))
+	}
+	if !keyRe.MatchString(key) {
+		return "", 0, fmt.Errorf("invalid argument --%s", name)
+	}
+	switch {
+	case hasValue:
+	case boolean && (len(next) == 0 || (next[0] != "true" && next[0] != "false")):
+		value = "true" // --input-muted
+	case len(next) == 0:
+		return "", 0, fmt.Errorf("--%s needs a value", name)
+	default:
+		value, used = next[0], 1
+	}
+	return key + "=" + value, used, nil
+}
+
+func lowerFirst(s string) string {
+	if s == "" || s[0] < 'A' || s[0] > 'Z' {
+		return s
+	}
+	return string(s[0]+'a'-'A') + s[1:]
 }
 
 // keyValue handles key=value and key:=json; ok is false for positional values.

@@ -161,9 +161,33 @@ jobs:
         run: go run ./tools/genmanifest -version v0.0.0 -checksums dist/checksums.txt -download https://example.invalid
 
   # Single required status check for branch protection.
+  real-obs:
+    # The CLI against a real OBS Studio (official PPA), headless with Xvfb.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: install OBS Studio
+        run: |
+          sudo add-apt-repository -y ppa:obsproject/obs-studio
+          sudo apt-get update -q
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q obs-studio xvfb libgl1-mesa-dri
+          obs --version
+      - name: start OBS headless
+        run: scripts/obs-headless.sh "$RUNNER_TEMP/obs-home"
+      - name: test against OBS
+        run: OBS_CLI_REAL_OBS_HOME="$RUNNER_TEMP/obs-home" go test -run '^TestRealOBS$' -count=1 -v ./cmd/obs-cli
+      - if: failure()
+        run: tail -100 "$RUNNER_TEMP/obs-home/obs.log"
+
   ci-ok:
     if: always()
-    needs: [lint, test, fuzz, vuln, installer, release-check]
+    needs: [lint, test, fuzz, vuln, installer, release-check, real-obs]
     runs-on: ubuntu-latest
     steps:
       - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')

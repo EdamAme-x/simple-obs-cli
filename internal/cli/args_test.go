@@ -36,6 +36,13 @@ func TestBuildData(t *testing.T) {
 		{nil, []string{"a.b=1", "a.c=2"}, "", map[string]any{"a": map[string]any{"b": int64(1), "c": int64(2)}}},
 		{nil, []string{"a=1", "a.b=2"}, "", map[string]any{"a": map[string]any{"b": int64(2)}}},
 		{nil, []string{"url=http://x/?a=b"}, "", map[string]any{"url": "http://x/?a=b"}},
+		// --key value flags, in any spelling of the field name.
+		{mute, []string{"--input-name", "Mic", "--input-muted"}, "", map[string]any{"inputName": "Mic", "inputMuted": true}},
+		{mute, []string{"--inputName=Mic", "--input_muted", "false"}, "", map[string]any{"inputName": "Mic", "inputMuted": false}},
+		{mute, []string{"--input-muted", "Mic"}, "", map[string]any{"inputName": "Mic", "inputMuted": true}},
+		{mute, []string{"--input-name", "--x"}, "", map[string]any{"inputName": "--x"}},
+		{mute, []string{"--", "--input-muted", "true"}, "", map[string]any{"inputName": "--input-muted", "inputMuted": true}},
+		{nil, []string{"--scene-name", "A", "--x=1"}, "", map[string]any{"sceneName": "A", "x": int64(1)}},
 	}
 	for _, c := range cases {
 		got, err := BuildData(c.spec, c.args, strings.NewReader(c.in))
@@ -48,6 +55,38 @@ func TestBuildData(t *testing.T) {
 type badReader struct{}
 
 func (badReader) Read([]byte) (int, error) { return 0, errors.New("io") }
+
+func TestBuildDataFlagErrors(t *testing.T) {
+	mute := spec(t, "SetInputMute")
+	for _, args := range [][]string{{"--scene-name", "A"}, {"--input-name"}, {"--input-muted=maybe"}} {
+		if _, err := BuildData(mute, args, nil); err == nil {
+			t.Errorf("%q: no error", args)
+		}
+	}
+	if _, err := BuildData(nil, []string{"--a b"}, nil); err == nil {
+		t.Error("invalid key accepted")
+	}
+	if _, err := BuildData(mute, []string{"--scene-name", "A"}, nil); err == nil || !strings.Contains(err.Error(), "help set-input-mute") {
+		t.Errorf("unhelpful error: %v", err)
+	}
+}
+
+func TestWithLiteral(t *testing.T) {
+	for _, c := range []struct {
+		args    []string
+		literal int
+		want    []string
+	}{
+		{[]string{"a", "b"}, -1, []string{"a", "b"}},
+		{[]string{"a", "b"}, 1, []string{"a", "--", "b"}},
+		{[]string{"a"}, 3, []string{"--", "a"}},
+		{nil, 0, []string{"--"}},
+	} {
+		if got := withLiteral(c.args, c.literal); !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%v %d: %v", c.args, c.literal, got)
+		}
+	}
+}
 
 func TestBuildDataErrors(t *testing.T) {
 	mute := spec(t, "SetInputMute")
