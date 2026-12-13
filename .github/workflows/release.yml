@@ -73,9 +73,19 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
       - if: steps.version.outputs.tag
+        id: attest
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-checksums: dist/checksums.txt
+      - name: attach the provenance to the release
+        if: steps.version.outputs.tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          cp "$BUNDLE" "$RUNNER_TEMP/obs-cli.intoto.jsonl"
+          gh release upload "$TAG" "$RUNNER_TEMP/obs-cli.intoto.jsonl" --clobber
       - name: publish update manifest (dist branch)
         if: steps.version.outputs.tag
         env:
