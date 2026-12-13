@@ -24,6 +24,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -34,6 +35,8 @@ import (
 
 // DefaultBaseURL is where manifests live. Override with OBS_CLI_DIST_URL (e.g. an internal mirror).
 const DefaultBaseURL = "https://raw.githubusercontent.com/EdamAme-x/simple-obs-cli/dist"
+
+var platformRe = regexp.MustCompile(`^[a-z0-9]+_[a-z0-9]+$`)
 
 // maxBinarySize bounds downloads to protect against a misbehaving server.
 const maxBinarySize = 256 << 20
@@ -85,9 +88,9 @@ func (m *Manifest) Asset(platform string) (Asset, error) {
 	return a, nil
 }
 
-// MarshalJSON writes one asset per line. The shell installer relies on this
-// layout to read the manifest without jq.
-func (m *Manifest) MarshalJSON() ([]byte, error) {
+// Encode writes the manifest as JSON with one asset per line and "url" before
+// "sha256". The shell installer relies on that key order to parse it without jq.
+func (m *Manifest) Encode() []byte {
 	var b bytes.Buffer
 	str := func(s string) string { x, _ := json.Marshal(s); return string(x) }
 	fmt.Fprintf(&b, "{\n  \"version\": %s,\n", str(m.Version))
@@ -109,7 +112,7 @@ func (m *Manifest) MarshalJSON() ([]byte, error) {
 		fmt.Fprintf(&b, "    %s: {\"url\": %s, \"sha256\": %s}%s\n", str(k), str(a.URL), str(a.SHA256), sep)
 	}
 	b.WriteString("  }\n}\n")
-	return b.Bytes(), nil
+	return b.Bytes()
 }
 
 // FromChecksums builds a manifest from a goreleaser checksums.txt
@@ -127,7 +130,7 @@ func FromChecksums(version, downloadBase string, checksums io.Reader, publishedA
 		}
 		sum, name := f[0], strings.TrimPrefix(f[1], "*")
 		plat, ok := strings.CutPrefix(strings.TrimSuffix(name, ".exe"), "obs-cli_")
-		if !ok || strings.Count(plat, "_") != 1 {
+		if !ok || !platformRe.MatchString(plat) {
 			continue // not a binary (e.g. sbom)
 		}
 		m.Assets[plat] = Asset{URL: strings.TrimSuffix(downloadBase, "/") + "/" + name, SHA256: sum}
