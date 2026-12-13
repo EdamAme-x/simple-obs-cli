@@ -47,6 +47,7 @@ then OBS's own settings.
 ```sh
 obs-cli config           # show the resolved settings
 obs-cli config init      # create the config file
+obs-cli config temp      # create a throwaway config in the temp dir (scripts, AI agents)
 obs-cli --config remote.toml status
 ```
 ```toml

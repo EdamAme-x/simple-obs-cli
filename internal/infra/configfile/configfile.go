@@ -64,3 +64,18 @@ func Init(path string) error {
 	}
 	return os.WriteFile(path, []byte(Template), 0o600)
 }
+
+// InitTemp writes the template to a new private directory under the system
+// temp dir and returns the file's path. Each call creates a fresh file, so
+// scripts and agents can change settings without touching the user's config.
+func InitTemp() (string, error) {
+	dir, err := os.MkdirTemp("", "obs-cli-")
+	if err != nil {
+		return "", err
+	}
+	path := filepath.Join(dir, "config.toml")
+	if err := Init(path); err != nil {
+		return "", err
+	}
+	return path, nil
+}

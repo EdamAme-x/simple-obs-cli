@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"fmt"
+	"os"
 	"sort"
 	"strings"
 
@@ -174,7 +175,7 @@ Flags:
 		if f.value {
 			name += " " + strings.ToUpper(strings.TrimLeft(f.names[len(f.names)-1], "-"))
 		}
-		fmt.Fprintf(&b, "  %-24s %s\n", name, f.usage)
+		fmt.Fprintf(&b, "  %-24s %s\n", name, flagUsage(f))
 	}
 	b.WriteString("\nEnvironment:\n")
 	for _, v := range envVars {
@@ -204,6 +205,8 @@ Examples:
   obs-cli help ai
 
 Setup: in OBS, enable Tools > WebSocket Server Settings > Enable WebSocket server.
+Settings: "obs-cli config" shows them. For temporary settings run "obs-cli config temp"
+  (creates a new file under ` + os.TempDir() + `), edit it, and pass --config <file>.
 `)
 	return e.out.Text(b.String(), a.usageJSON(p, info, false))
 }
@@ -214,7 +217,7 @@ func (a *App) usageJSON(p *protocol.Protocol, info usecase.ProtocolInfo, full bo
 		cmds = append(cmds, map[string]any{"name": c.name, "usage": "obs-cli " + usageOf(c), "summary": c.summary})
 	}
 	for _, f := range flagSpecs {
-		flags = append(flags, map[string]any{"names": f.names, "takesValue": f.value, "usage": f.usage})
+		flags = append(flags, map[string]any{"names": f.names, "takesValue": f.value, "usage": flagUsage(f)})
 	}
 	for _, v := range envVars {
 		env = append(env, map[string]any{"name": v[0], "usage": v[1]})
@@ -257,6 +260,8 @@ Rules:
 - Shortcuts: status | scene [name] | shot [file] [source] | events [names...]
 - Images: add -o out.png to a request that returns imageData to save the decoded image.
 - Unknown request names are passed to OBS unchanged.
+- Connection settings: never edit the user's config file. Run "obs-cli config temp", edit the
+  printed file, then add --config <file> to every command (or set OBS_CLI_CONFIG=<file>).
 - If stderr shows an update notice, run "obs-cli update" first, then continue.
 
 `)

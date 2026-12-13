@@ -25,12 +25,17 @@ var flagSpecs = []flagSpec{
 	{[]string{"--url"}, true, "obs-websocket URL (default: from OBS's settings, else ws://127.0.0.1:4455)", func(o *Options, v string) { o.URL = v }},
 	{[]string{"--password"}, true, "obs-websocket password (default: from OBS's settings for local connections)", func(o *Options, v string) { o.Password = v }},
 	{[]string{"--timeout"}, true, "connect/request timeout, e.g. 5s or 500ms (default 5s)", func(o *Options, v string) { o.Timeout = v }},
-	{[]string{"--config"}, true, "config file (default: " + configfile.DefaultPath() + ")", func(o *Options, v string) { o.Config = v }},
+	{[]string{"--config"}, true, "config file (default: {config})", func(o *Options, v string) { o.Config = v }},
 	{[]string{"-o", "--out"}, true, "write the response to a file; image data is decoded (e.g. -o shot.png)", func(o *Options, v string) { o.Out = v }},
 	{[]string{"--compact"}, false, "print JSON on one line", func(o *Options, _ string) { o.Compact = true }},
 	{[]string{"--json"}, false, "JSON-only output: results on stdout, errors and notices as JSON on stderr", func(o *Options, _ string) { o.JSON = true }},
 	{[]string{"--no-update-notice"}, false, "do not check for or print the new-version notice", func(o *Options, _ string) { o.NoUpdateNotice = true }},
 	{[]string{"-h", "--help"}, false, "show help for the command", func(o *Options, _ string) { o.Help = true }},
+}
+
+// flagUsage renders a flag's usage with run-time defaults filled in.
+func flagUsage(f flagSpec) string {
+	return strings.ReplaceAll(f.usage, "{config}", configfile.DefaultPath())
 }
 
 func findFlag(name string) *flagSpec {

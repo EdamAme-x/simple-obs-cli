@@ -12,7 +12,7 @@ func TestNoArgsPrintsHelp(t *testing.T) {
 		"obs-cli dev - Simple CLI for OBS Studio",
 		"Usage:", "Commands:", "Requests:", "Flags:", "Environment:", "Output:", "Exit codes: 0 success, 1 error, 2 invalid command line, 3 cannot connect to OBS, 4 OBS rejected the request",
 		"status", "scene [name]", "shot [file] [source]", "events [names...]", "call <RequestType> [args]",
-		"config [init|path]", "update [--check|--force|--to V]", "version", "help [topic]",
+		"config [init|path|temp]", "update [--check|--force|--to V]", "version", "help [topic]",
 		"--url URL", "--password PASSWORD", "--timeout TIMEOUT", "--config CONFIG", "-o, --out OUT", "--compact", "--json", "--no-update-notice", "-h, --help",
 		"OBS_URL", "OBS_CLI_JSON=1", "OBS_CLI_NO_UPDATE_NOTICE=1", "OBS_CLI_CACHE_DIR", "OBS_CLI_PROTOCOL_URL", "OBS_CLI_DIST_URL",
 		"Requests (protocol latest, download)", "get-scene-list", "set-input-mute",
