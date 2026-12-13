@@ -1,0 +1,12 @@
+{
+  "version": "v0.1.0",
+  "published_at": "2026-12-13T16:50:48Z",
+  "assets": {
+    "darwin_amd64": {"url": "https://github.com/EdamAme-x/simple-obs-cli/releases/download/v0.1.0/obs-cli_darwin_amd64", "sha256": "5014de4e668a3180f8686a846420d8dcd66983bcd1765b17ee2b1af597f7d103"},
+    "darwin_arm64": {"url": "https://github.com/EdamAme-x/simple-obs-cli/releases/download/v0.1.0/obs-cli_darwin_arm64", "sha256": "31b22b14cf283f5d04eefa2c6b14aff1c70ff8d9813de02894ed7ef4cdcfff37"},
+    "linux_amd64": {"url": "https://github.com/EdamAme-x/simple-obs-cli/releases/download/v0.1.0/obs-cli_linux_amd64", "sha256": "fbe2cc7b584b559932ce45c7eb3f60a74eb3ff6b8c84c43fa8eb65b45ff1a220"},
+    "linux_arm64": {"url": "https://github.com/EdamAme-x/simple-obs-cli/releases/download/v0.1.0/obs-cli_linux_arm64", "sha256": "83fd14c2888acc00de82e51efeda22a05a00b33067a6a1a4d750e4b6141707de"},
+    "windows_amd64": {"url": "https://github.com/EdamAme-x/simple-obs-cli/releases/download/v0.1.0/obs-cli_windows_amd64.exe", "sha256": "5244754eac73c37685d2281fc6ec6d6e891371806267b0965aeb9f558102d6a2"},
+    "windows_arm64": {"url": "https://github.com/EdamAme-x/simple-obs-cli/releases/download/v0.1.0/obs-cli_windows_arm64.exe", "sha256": "e93148cbae67b4fffa32a62ecf4cc28035b3f08ce6fbf74d55aba18d2b46a2ef"}
+  }
+}
