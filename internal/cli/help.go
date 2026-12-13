@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/EdamAme-x/obs-mcp/internal/spec"
+	"github.com/EdamAme-x/simple-obs-cli/internal/spec"
 )
 
 const usageHead = `obs-cli - control OBS Studio over obs-websocket v5
@@ -68,7 +68,7 @@ func (a *App) cmdHelp(args []string) error {
 	q := strings.Join(args, " ")
 	switch strings.ToLower(q) {
 	case "ai", "--ai", "llm":
-		fmt.Fprint(a.Stdout, aiHead + "\n" + spec.Reference())
+		fmt.Fprint(a.Stdout, aiHead+"\n"+spec.Reference())
 		return nil
 	case "events":
 		for _, e := range spec.Events {

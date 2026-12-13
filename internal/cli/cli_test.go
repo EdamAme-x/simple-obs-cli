@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/EdamAme-x/obs-mcp/internal/obstest"
-	"github.com/EdamAme-x/obs-mcp/internal/spec"
+	"github.com/EdamAme-x/simple-obs-cli/internal/obstest"
+	"github.com/EdamAme-x/simple-obs-cli/internal/spec"
 )
 
 // env isolates config lookup: no user config, no OBS settings, no OBS_* vars.

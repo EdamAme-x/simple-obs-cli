@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/EdamAme-x/obs-mcp/internal/spec"
+	"github.com/EdamAme-x/simple-obs-cli/internal/spec"
 )
 
 func TestBuildData(t *testing.T) {

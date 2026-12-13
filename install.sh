@@ -1,8 +1,8 @@
 #!/bin/sh
-# Install obs-cli: curl -fsSL https://raw.githubusercontent.com/EdamAme-x/obs-mcp/main/install.sh | sh
+# Install obs-cli: curl -fsSL https://raw.githubusercontent.com/EdamAme-x/simple-obs-cli/main/install.sh | sh
 # Env: OBS_CLI_VERSION (default: latest), OBS_CLI_INSTALL_DIR (default: ~/.local/bin)
 set -eu
-repo="EdamAme-x/obs-mcp"
+repo="EdamAme-x/simple-obs-cli"
 os=$(uname -s | tr '[:upper:]' '[:lower:]')
 case "$os" in linux|darwin) ;; *) echo "unsupported OS: $os (on Windows use install.ps1)" >&2; exit 1 ;; esac
 case "$(uname -m)" in

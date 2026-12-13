@@ -12,7 +12,7 @@ import (
 
 	"github.com/BurntSushi/toml"
 
-	"github.com/EdamAme-x/obs-mcp/internal/obs"
+	"github.com/EdamAme-x/simple-obs-cli/internal/obs"
 )
 
 const configTemplate = `# obs-cli config. Leave a value out to auto-detect it from OBS's own

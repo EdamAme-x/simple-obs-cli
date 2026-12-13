@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/EdamAme-x/obs-mcp/internal/obs"
-	"github.com/EdamAme-x/obs-mcp/internal/spec"
+	"github.com/EdamAme-x/simple-obs-cli/internal/obs"
+	"github.com/EdamAme-x/simple-obs-cli/internal/spec"
 )
 
 // App holds the process environment so commands can be tested in-process.

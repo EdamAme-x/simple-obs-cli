@@ -13,8 +13,8 @@ import (
 
 	"github.com/coder/websocket"
 
-	"github.com/EdamAme-x/obs-mcp/internal/obs"
-	"github.com/EdamAme-x/obs-mcp/internal/obstest"
+	"github.com/EdamAme-x/simple-obs-cli/internal/obs"
+	"github.com/EdamAme-x/simple-obs-cli/internal/obstest"
 )
 
 func ctx(t *testing.T) context.Context {
@@ -97,7 +97,9 @@ func server(t *testing.T, fn func(context.Context, *websocket.Conn)) string {
 
 func TestDialProtocolErrors(t *testing.T) {
 	cases := map[string]func(context.Context, *websocket.Conn){
-		"wrong op":     func(ctx context.Context, c *websocket.Conn) { c.Write(ctx, websocket.MessageText, []byte(`{"op":7,"d":{}}`)) },
+		"wrong op": func(ctx context.Context, c *websocket.Conn) {
+			c.Write(ctx, websocket.MessageText, []byte(`{"op":7,"d":{}}`))
+		},
 		"invalid json": func(ctx context.Context, c *websocket.Conn) { c.Write(ctx, websocket.MessageText, []byte(`not json`)) },
 		"close code":   func(ctx context.Context, c *websocket.Conn) { c.Close(4010, "UnsupportedRpcVersion") },
 		"no identified": func(ctx context.Context, c *websocket.Conn) {

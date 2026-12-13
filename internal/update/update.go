@@ -33,7 +33,7 @@ import (
 )
 
 // DefaultBaseURL is where manifests live. Override with OBS_CLI_DIST_URL (e.g. an internal mirror).
-const DefaultBaseURL = "https://raw.githubusercontent.com/EdamAme-x/obs-mcp/dist"
+const DefaultBaseURL = "https://raw.githubusercontent.com/EdamAme-x/simple-obs-cli/dist"
 
 // maxBinarySize bounds downloads to protect against a misbehaving server.
 const maxBinarySize = 256 << 20

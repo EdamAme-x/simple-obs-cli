@@ -1,4 +1,4 @@
-module github.com/EdamAme-x/obs-mcp
+module github.com/EdamAme-x/simple-obs-cli
 
 go 1.26.0
 

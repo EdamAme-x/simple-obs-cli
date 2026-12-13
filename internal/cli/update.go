@@ -6,7 +6,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/EdamAme-x/obs-mcp/internal/update"
+	"github.com/EdamAme-x/simple-obs-cli/internal/update"
 )
 
 func (a *App) cmdUpdate(ctx context.Context, args []string) error {

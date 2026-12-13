@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/EdamAme-x/obs-mcp/internal/spec"
+	"github.com/EdamAme-x/simple-obs-cli/internal/spec"
 )
 
 var keyRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_.]*$`)

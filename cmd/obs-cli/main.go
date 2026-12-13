@@ -8,8 +8,8 @@ import (
 	"runtime"
 	"runtime/debug"
 
-	"github.com/EdamAme-x/obs-mcp/internal/cli"
-	"github.com/EdamAme-x/obs-mcp/internal/update"
+	"github.com/EdamAme-x/simple-obs-cli/internal/cli"
+	"github.com/EdamAme-x/simple-obs-cli/internal/update"
 )
 
 var version = "dev" // set by -ldflags "-X main.version=..."

@@ -5,12 +5,12 @@ Control OBS Studio from the shell or from an AI agent (MCP). It's a single Go bi
 ## Install
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/EdamAme-x/obs-mcp/main/install.sh | sh        # Linux / macOS
+curl -fsSL https://raw.githubusercontent.com/EdamAme-x/simple-obs-cli/main/install.sh | sh        # Linux / macOS
 ```
 ```powershell
-irm https://raw.githubusercontent.com/EdamAme-x/obs-mcp/main/install.ps1 | iex             # Windows
+irm https://raw.githubusercontent.com/EdamAme-x/simple-obs-cli/main/install.ps1 | iex             # Windows
 ```
-Or `go install github.com/EdamAme-x/obs-mcp/cmd/obs-cli@latest`.
+Or `go install github.com/EdamAme-x/simple-obs-cli/cmd/obs-cli@latest`.
 
 In OBS, open **Tools > WebSocket Server Settings > Enable WebSocket server**. That's all the setup there is:
 obs-cli reads the port and password from OBS's own settings on the same machine.
