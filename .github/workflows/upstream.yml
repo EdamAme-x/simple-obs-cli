@@ -1,0 +1,31 @@
+name: upstream
+
+# Checks that obs-cli still understands the latest obs-websocket protocol description.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  protocol:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [master, 5.0.0]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: download protocol.json
+        env:
+          REF: ${{ matrix.ref }}
+        run: curl -fsSL --retry 3 -o "$RUNNER_TEMP/protocol.json" "https://raw.githubusercontent.com/obsproject/obs-websocket/${REF}/docs/generated/protocol.json"
+      - name: parse
+        run: OBS_CLI_UPSTREAM_PROTOCOL="$RUNNER_TEMP/protocol.json" go test -run TestUpstreamProtocol -v ./internal/domain/protocol

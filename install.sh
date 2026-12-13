@@ -1,6 +1,6 @@
 #!/bin/sh
 # Install obs-cli on Linux / macOS:
-#   curl -fsSL https://raw.githubusercontent.com/EdamAme-x/simple-obs-cli/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/EdamAme-x/simple-obs-cli/master/install.sh | sh
 #
 # Environment:
 #   OBS_CLI_VERSION         version to install, e.g. v1.2.3 (default: latest)

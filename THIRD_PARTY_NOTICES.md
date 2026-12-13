@@ -2,11 +2,12 @@
 
 ## obs-websocket protocol description
 
-`internal/spec/protocol.json` is the machine-readable protocol description from
+obs-cli does not include obs-websocket's `protocol.json`. At runtime it downloads the
+description matching the connected server from
 [obsproject/obs-websocket](https://github.com/obsproject/obs-websocket)
-(`docs/generated/protocol.json`), copyright the obs-websocket authors, distributed
-under the GNU General Public License v2.0. It is embedded in the binary to generate
-help text. To update it, replace the file with a newer upstream copy.
+(`docs/generated/protocol.json`, GPL-2.0) and caches it locally to generate help and
+type arguments. `internal/obstest/testdata/protocol.json` is a small hand-written test
+fixture in the same format.
 
 ## Go modules
 

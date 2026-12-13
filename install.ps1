@@ -1,5 +1,5 @@
 # Install obs-cli on Windows:
-#   irm https://raw.githubusercontent.com/EdamAme-x/simple-obs-cli/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/EdamAme-x/simple-obs-cli/master/install.ps1 | iex
 #
 # Environment:
 #   OBS_CLI_VERSION         version to install, e.g. v1.2.3 (default: latest)

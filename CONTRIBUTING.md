@@ -22,12 +22,27 @@ No OBS install is needed: tests use the fake server in `internal/obstest`.
 
 ## Releases
 
-Merging to `main` updates a release PR (release-please). Merging that PR tags the
+Merging to `master` updates a release PR (release-please). Merging that PR tags the
 release, builds binaries with goreleaser, attests them, and publishes the update
 manifest to the `dist` branch, which installers and `obs-cli update` read from
 raw.githubusercontent.com.
 
-## Updating the obs-websocket protocol
+## Architecture
 
-Replace `internal/spec/protocol.json` with the upstream
-`docs/generated/protocol.json` and run `make test`.
+```
+cmd/obs-cli          composition root: wires infra into the CLI
+internal/cli         presentation: flags, commands (cmd_*.go), help, output
+internal/usecase     application logic and the ports (interfaces) it needs
+internal/domain      pure logic: protocol, connection, release, updatecheck (state machine)
+internal/infra       adapters: obsws (WebSocket), obslocal, configfile, filecache,
+                     httpget, protocolsrc, releasesrc, binreplace
+internal/obstest     fake obs-websocket server and protocol fixture for tests
+```
+
+Dependencies point inward: `cli -> usecase -> domain`; `infra` implements `usecase` ports.
+
+## obs-websocket protocol
+
+obs-cli does not hardcode the protocol. Request names are passed to OBS as-is, and
+`protocol.json` for the connected version is downloaded from upstream and cached.
+The `upstream` workflow checks daily that the latest upstream description still parses.
