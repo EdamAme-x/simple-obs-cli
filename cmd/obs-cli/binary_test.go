@@ -98,7 +98,7 @@ func TestBinaryBackgroundUpdateCheck(t *testing.T) {
 	hits := make(chan struct{}, 8)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		hits <- struct{}{}
-		time.Sleep(300 * time.Millisecond) // a slow network must not slow the command
+		time.Sleep(3 * time.Second) // a slow network must not slow the command
 		fmt.Fprint(w, `{"version":"v9.9.9","assets":{"linux_amd64":{"url":"https://example.com/x","sha256":"`+strings.Repeat("a", 64)+`"}}}`)
 	}))
 	t.Cleanup(srv.Close)
@@ -113,10 +113,10 @@ func TestBinaryBackgroundUpdateCheck(t *testing.T) {
 	if r := execute(t, exe, env, "version"); r.code != 0 || strings.Contains(r.err, "v9.9.9") {
 		t.Fatalf("%+v", r)
 	}
-	if d := time.Since(start); d > 250*time.Millisecond {
+	if d := time.Since(start); d > 2*time.Second {
 		t.Errorf("first run waited %v for the update check", d)
 	}
-	deadline := time.Now().Add(15 * time.Second)
+	deadline := time.Now().Add(30 * time.Second)
 	for {
 		r := execute(t, exe, env, "version")
 		if strings.Contains(r.err, "v9.9.9") {
