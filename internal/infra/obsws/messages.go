@@ -4,12 +4,15 @@ import "encoding/json"
 
 // Op codes (obs-websocket v5).
 const (
-	opHello      = 0
-	opIdentify   = 1
-	opIdentified = 2
-	opEvent      = 5
-	opRequest    = 6
-	opResponse   = 7
+	opHello         = 0
+	opIdentify      = 1
+	opIdentified    = 2
+	opReidentify    = 3
+	opEvent         = 5
+	opRequest       = 6
+	opResponse      = 7
+	opRequestBatch  = 8
+	opBatchResponse = 9
 )
 
 // Subprotocol is the JSON encoding of obs-websocket.

@@ -5,15 +5,17 @@ Usage:
   obs-cli <request> [args] [flags]   any obs-websocket request, e.g. obs-cli get-scene-list
 
 Commands:
-  status                           Show OBS version, current scene, streaming/recording state, FPS and CPU
-  scene [name]                     List scenes, or switch the program scene to <name>
-  shot [file] [source]             Save a screenshot of a scene or source (default: screenshot.png, current scene)
-  events [names...]                Stream events as JSON lines until interrupted (optionally only <names>)
-  call <RequestType> [args]        Send a request by its exact name (vendor, new or unlisted requests)
-  config [init|path|temp]          Show the connection settings (init/temp: create a config file, path: show where)
-  update [--check|--force|--to V]  Update obs-cli to the latest release (verifies SHA-256)
-  version                          Print the obs-cli version
-  help [topic]                     Help for a command, request, category or event (also: requests, events, ai)
+  status                                 Show OBS version, current scene, streaming/recording state, FPS and CPU
+  scene [name]                           List scenes, or switch the program scene to <name>
+  shot [file] [source]                   Save a screenshot of a scene or source (default: screenshot.png, current scene)
+  events [names...] [--subscriptions S]  Stream events as JSON lines until interrupted (optionally only <names>)
+  call <RequestType> [args]              Send a request by its exact name (vendor, new or unlisted requests)
+  batch [requests...|-|@file]            Send several requests in one RequestBatch (one round trip, optionally frame-timed)
+  raw <message|op data|->                Send one obs-websocket message as is and print the reply as is
+  config [init|path|temp]                Show the connection settings (init/temp: create a config file, path: show where)
+  update [--check|--force|--to V]        Update obs-cli to the latest release (verifies SHA-256)
+  version                                Print the obs-cli version
+  help [topic]                           Help for a command, request, category or event (also: requests, events, ai)
 
 Requests:
   Every obs-websocket request is a command in kebab-case (GetSceneList -> get-scene-list).
@@ -51,7 +53,7 @@ Output:
 
 Requests (protocol latest, download):  obs-cli help <request|category>
   general:
-    get-version get-stats trigger-hotkey-by-key-sequence
+    get-version get-stats trigger-hotkey-by-key-sequence sleep
   inputs:
     set-input-mute set-input-volume set-input-settings
   record:

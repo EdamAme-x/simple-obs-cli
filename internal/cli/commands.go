@@ -20,7 +20,7 @@ type command struct {
 var commands []*command
 
 func init() {
-	commands = []*command{statusCmd, sceneCmd, shotCmd, eventsCmd, callCmd, configCmd, updateCmd, versionCmd, helpCmd}
+	commands = []*command{statusCmd, sceneCmd, shotCmd, eventsCmd, callCmd, batchCmd, rawCmd, configCmd, updateCmd, versionCmd, helpCmd}
 }
 
 func lookupCommand(name string) *command {

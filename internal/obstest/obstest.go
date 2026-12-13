@@ -40,6 +40,7 @@ type Server struct {
 	events     []map[string]any
 	requests   []Request
 	identifies []map[string]any
+	batches    []map[string]any
 	conns      []*websocket.Conn
 }
 
@@ -85,6 +86,13 @@ func (s *Server) Requests() []Request {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return append([]Request(nil), s.requests...)
+}
+
+// Batches returns the RequestBatch messages (op 8) received.
+func (s *Server) Batches() []map[string]any {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]map[string]any(nil), s.batches...)
 }
 
 // Identifies returns the Identify payloads received so far.
@@ -174,29 +182,64 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		if !ok {
 			return
 		}
-		if op != 6 {
-			continue
+		switch op {
+		case 3: // Reidentify
+			s.mu.Lock()
+			s.identifies = append(s.identifies, d)
+			s.mu.Unlock()
+			send(2, map[string]any{"negotiatedRpcVersion": 1})
+		case 6:
+			if out, ok := s.answer(d); ok {
+				send(7, out)
+			}
+		case 8:
+			s.mu.Lock()
+			s.batches = append(s.batches, d)
+			s.mu.Unlock()
+			reqs, _ := d["requests"].([]any)
+			halt, _ := d["haltOnFailure"].(bool)
+			results := []any{}
+			for _, r := range reqs {
+				m, _ := r.(map[string]any)
+				out, ok := s.answer(m)
+				if !ok {
+					continue
+				}
+				delete(out, "requestId")
+				if id, ok := m["requestId"]; ok {
+					out["requestId"] = id
+				}
+				results = append(results, out)
+				if halt && !out["requestStatus"].(map[string]any)["result"].(bool) {
+					break
+				}
+			}
+			send(9, map[string]any{"requestId": d["requestId"], "results": results})
 		}
-		typ, _ := d["requestType"].(string)
-		data, _ := d["requestData"].(map[string]any)
-		s.mu.Lock()
-		s.requests = append(s.requests, Request{Type: typ, Data: data})
-		h := s.handlers[typ]
-		s.mu.Unlock()
-		resp, code, comment := any(nil), 204, "Your request type is not valid."
-		if h != nil {
-			resp, code, comment = h(data)
-		}
-		if code < 0 {
-			continue
-		}
-		out := map[string]any{"requestType": typ, "requestId": d["requestId"],
-			"requestStatus": map[string]any{"result": code == 100, "code": code, "comment": comment}}
-		if resp != nil {
-			out["responseData"] = resp
-		}
-		send(7, out)
 	}
+}
+
+// answer runs the handler for one request; ok is false for NoReply.
+func (s *Server) answer(d map[string]any) (map[string]any, bool) {
+	typ, _ := d["requestType"].(string)
+	data, _ := d["requestData"].(map[string]any)
+	s.mu.Lock()
+	s.requests = append(s.requests, Request{Type: typ, Data: data})
+	h := s.handlers[typ]
+	s.mu.Unlock()
+	resp, code, comment := any(nil), 204, "Your request type is not valid."
+	if h != nil {
+		resp, code, comment = h(data)
+	}
+	if code < 0 {
+		return nil, false
+	}
+	out := map[string]any{"requestType": typ, "requestId": d["requestId"],
+		"requestStatus": map[string]any{"result": code == 100, "code": code, "comment": comment}}
+	if resp != nil {
+		out["responseData"] = resp
+	}
+	return out, true
 }
 
 func ok(v any) Handler { return func(map[string]any) (any, int, string) { return v, 100, "" } }

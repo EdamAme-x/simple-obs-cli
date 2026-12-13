@@ -40,10 +40,23 @@ type Event struct {
 	Fields       []Field `json:"dataFields" validate:"dive"`
 }
 
+// Enum is one enum of the description, e.g. EventSubscription or WebSocketOpCode.
+type Enum struct {
+	Type        string      `json:"enumType" validate:"required"`
+	Identifiers []EnumValue `json:"enumIdentifiers" validate:"dive"`
+}
+
+// EnumValue keeps the value as written: 2, -1, "(1 << 16)" or an expression of other identifiers.
+type EnumValue struct {
+	Name  string          `json:"enumIdentifier" validate:"required"`
+	Value json.RawMessage `json:"enumValue"`
+}
+
 // Protocol is an indexed protocol description.
 type Protocol struct {
 	Requests []Request
 	Events   []Event
+	Enums    []Enum
 	reqIdx   map[string]int
 	evIdx    map[string]int
 }
@@ -53,6 +66,7 @@ func Parse(b []byte) (*Protocol, error) {
 	var raw struct {
 		Requests []Request `json:"requests" validate:"required,min=1,dive"`
 		Events   []Event   `json:"events" validate:"dive"`
+		Enums    []Enum    `json:"enums" validate:"dive"`
 	}
 	if err := json.Unmarshal(b, &raw); err != nil {
 		return nil, fmt.Errorf("protocol: %w", err)
@@ -60,7 +74,9 @@ func Parse(b []byte) (*Protocol, error) {
 	if err := valid.Struct("protocol", &raw); err != nil {
 		return nil, err
 	}
-	return New(raw.Requests, raw.Events), nil
+	p := New(raw.Requests, raw.Events)
+	p.Enums = raw.Enums
+	return p, nil
 }
 
 // New indexes requests and events.

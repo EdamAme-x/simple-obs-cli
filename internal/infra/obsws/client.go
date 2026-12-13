@@ -28,7 +28,8 @@ type Client struct {
 	seq     atomic.Uint64
 
 	mu      sync.Mutex
-	pending map[string]chan *response
+	pending map[string]chan json.RawMessage // requestId -> the whole reply message
+	reident chan json.RawMessage            // waits for Identified after a Reidentify
 	err     error
 
 	done   chan struct{}
@@ -44,7 +45,7 @@ func Dial(ctx context.Context, url, password string, events uint32) (*Client, er
 		return nil, err
 	}
 	conn.SetReadLimit(64 << 20) // screenshots can be large
-	c := &Client{conn: conn, pending: map[string]chan *response{}, done: make(chan struct{}), events: make(chan usecase.Event, 256)}
+	c := &Client{conn: conn, pending: map[string]chan json.RawMessage{}, done: make(chan struct{}), events: make(chan usecase.Event, 256)}
 	if err := c.handshake(ctx, password, events); err != nil {
 		_ = conn.CloseNow()
 		return nil, err
@@ -121,8 +122,10 @@ func (c *Client) readLoop() {
 				default: // nobody is reading events; never block responses
 				}
 			}
-		case opResponse:
-			var r response
+		case opResponse, opBatchResponse:
+			var r struct {
+				RequestID string `json:"requestId"`
+			}
 			if json.Unmarshal(m.D, &r) != nil {
 				continue
 			}
@@ -131,7 +134,15 @@ func (c *Client) readLoop() {
 			delete(c.pending, r.RequestID)
 			c.mu.Unlock()
 			if ch != nil {
-				ch <- &r
+				ch <- b
+			}
+		case opIdentified:
+			c.mu.Lock()
+			ch := c.reident
+			c.reident = nil
+			c.mu.Unlock()
+			if ch != nil {
+				ch <- b
 			}
 		}
 	}
@@ -145,12 +156,86 @@ func (c *Client) fail(err error) {
 		close(ch)
 	}
 	c.pending = nil
+	if c.reident != nil {
+		close(c.reident)
+		c.reident = nil
+	}
 }
 
 // Call sends a request and returns its responseData (nil when empty).
 func (c *Client) Call(ctx context.Context, requestType string, data map[string]any) (json.RawMessage, error) {
-	id := strconv.FormatUint(c.seq.Add(1), 10)
-	ch := make(chan *response, 1)
+	id := c.nextID()
+	b, err := c.roundTrip(ctx, id, opRequest, request{RequestType: requestType, RequestID: id, RequestData: data})
+	if err != nil {
+		return nil, err
+	}
+	var m struct {
+		D response `json:"d"`
+	}
+	if err := json.Unmarshal(b, &m); err != nil {
+		return nil, fmt.Errorf("invalid response: %w", err)
+	}
+	if r := m.D; !r.RequestStatus.Result {
+		return nil, &RequestError{RequestType: requestType, Code: r.RequestStatus.Code, Comment: r.RequestStatus.Comment}
+	}
+	return m.D.ResponseData, nil
+}
+
+// Send writes any obs-websocket message ({"op": N, "d": {...}}) as is and
+// returns the server's reply message as is:
+//
+//	op 6 Request, 8 RequestBatch  the matching op 7 / op 9 (requestId is added when missing)
+//	op 3 Reidentify               the op 2 Identified that follows
+//	anything else                 no reply (nil)
+func (c *Client) Send(ctx context.Context, msg json.RawMessage) (json.RawMessage, error) {
+	var m struct {
+		Op *int           `json:"op"`
+		D  map[string]any `json:"d"`
+	}
+	if err := json.Unmarshal(msg, &m); err != nil || m.Op == nil {
+		return nil, fmt.Errorf(`invalid message: want {"op": <number>, "d": {...}}`)
+	}
+	switch *m.Op {
+	case opRequest, opRequestBatch:
+		if m.D == nil {
+			m.D = map[string]any{}
+		}
+		id, ok := m.D["requestId"].(string)
+		if !ok || id == "" {
+			id = c.nextID()
+			m.D["requestId"] = id
+		}
+		return c.roundTrip(ctx, id, *m.Op, m.D)
+	case opReidentify:
+		ch := make(chan json.RawMessage, 1)
+		c.mu.Lock()
+		if c.pending == nil {
+			err := c.err
+			c.mu.Unlock()
+			return nil, err
+		}
+		c.reident = ch
+		c.mu.Unlock()
+		if err := c.send(ctx, *m.Op, m.D); err != nil {
+			return nil, err
+		}
+		return c.await(ctx, ch, func() {
+			c.mu.Lock()
+			if c.reident == ch {
+				c.reident = nil
+			}
+			c.mu.Unlock()
+		})
+	default:
+		return nil, c.conn.Write(ctx, websocket.MessageText, msg)
+	}
+}
+
+func (c *Client) nextID() string { return strconv.FormatUint(c.seq.Add(1), 10) }
+
+// roundTrip sends op/d and waits for the reply carrying requestId id.
+func (c *Client) roundTrip(ctx context.Context, id string, op int, d any) (json.RawMessage, error) {
+	ch := make(chan json.RawMessage, 1)
 	c.mu.Lock()
 	if c.pending == nil {
 		err := c.err
@@ -159,22 +244,22 @@ func (c *Client) Call(ctx context.Context, requestType string, data map[string]a
 	}
 	c.pending[id] = ch
 	c.mu.Unlock()
-
-	if err := c.send(ctx, opRequest, request{RequestType: requestType, RequestID: id, RequestData: data}); err != nil {
+	if err := c.send(ctx, op, d); err != nil {
 		c.forget(id)
 		return nil, err
 	}
+	return c.await(ctx, ch, func() { c.forget(id) })
+}
+
+func (c *Client) await(ctx context.Context, ch chan json.RawMessage, cancel func()) (json.RawMessage, error) {
 	select {
-	case r, ok := <-ch:
+	case b, ok := <-ch:
 		if !ok {
 			return nil, c.Err()
 		}
-		if !r.RequestStatus.Result {
-			return nil, &RequestError{RequestType: requestType, Code: r.RequestStatus.Code, Comment: r.RequestStatus.Comment}
-		}
-		return r.ResponseData, nil
+		return b, nil
 	case <-ctx.Done():
-		c.forget(id)
+		cancel()
 		return nil, ctx.Err()
 	}
 }

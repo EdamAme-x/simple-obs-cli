@@ -118,7 +118,7 @@ func TestHelpJSON(t *testing.T) {
 			t.Errorf("usage JSON lacks %s", k)
 		}
 	}
-	if len(u["commands"].([]any)) != 9 || u["exitCodes"].(map[string]any)["3"] != "cannot connect to OBS" {
+	if len(u["commands"].([]any)) != 11 || u["exitCodes"].(map[string]any)["3"] != "cannot connect to OBS" {
 		t.Fatalf("%v", u)
 	}
 	req := decode[map[string]any](t, x.ok("help", "set-input-mute", "--json").Out)

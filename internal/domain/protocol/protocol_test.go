@@ -11,7 +11,7 @@ import (
 
 func TestParse(t *testing.T) {
 	p := obstest.Protocol(t)
-	if len(p.Requests) != 13 || len(p.Events) != 3 {
+	if len(p.Requests) != 14 || len(p.Events) != 4 {
 		t.Fatalf("%d requests, %d events", len(p.Requests), len(p.Events))
 	}
 	for _, bad := range []string{`{`, `{"requests":[]}`, `[]`, `{"requests":"x"}`} {

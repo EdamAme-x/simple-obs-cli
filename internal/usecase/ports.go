@@ -21,6 +21,8 @@ type Event struct {
 // OBS is a connected obs-websocket session.
 type OBS interface {
 	Call(ctx context.Context, requestType string, data map[string]any) (json.RawMessage, error)
+	// Send writes a raw obs-websocket message and returns the raw reply (see obsws.Client.Send).
+	Send(ctx context.Context, msg json.RawMessage) (json.RawMessage, error)
 	Events() <-chan Event
 	Done() <-chan struct{}
 	Err() error

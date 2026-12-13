@@ -29,6 +29,10 @@ obs-cli create-scene --scene-name Intro   # --key value works too
 obs-cli toggle-record
 obs-cli shot out.png
 obs-cli events CurrentProgramSceneChanged
+obs-cli events InputVolumeMeters                          # high-volume events too
+obs-cli batch start-record "sleep sleepMillis=3000" stop-record   # one RequestBatch
+obs-cli call MyNewRequest '{"any":"data"}'                # exact name, data as is
+obs-cli raw '{"op":6,"d":{"requestType":"GetVersion"}}'   # any obs-websocket message
 obs-cli help get-scene-list
 obs-cli help ai          # compact reference for AI agents
 ```

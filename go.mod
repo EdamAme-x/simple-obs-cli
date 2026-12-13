@@ -8,6 +8,7 @@ require (
 	github.com/BurntSushi/toml v1.6.0
 	github.com/coder/websocket v1.8.16
 	github.com/go-playground/validator/v10 v10.30.6
+	github.com/kballard/go-shellquote v0.0.0-20180428030007-95032a82bc51
 	github.com/minio/selfupdate v0.6.0
 	golang.org/x/mod v0.44.0
 	golang.org/x/sys v0.51.0

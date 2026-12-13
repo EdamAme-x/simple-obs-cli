@@ -37,7 +37,7 @@ func TestCodecRejectsCorruption(t *testing.T) {
 		"truncated":    b[:len(b)-10],
 		"header only":  b[:25],
 		"flipped byte": func() []byte { c := bytes.Clone(b); c[len(c)-5] ^= 0xFF; return c }(),
-		"other format": append([]byte("obs-cli protocol v2\n"), b[20:]...),
+		"other format": append([]byte("obs-cli protocol v1\n"), b[20:]...), // the previous format
 	}
 	for name, data := range cases {
 		if _, err := protocol.Decode(data); !errors.Is(err, protocol.ErrCorrupt) {

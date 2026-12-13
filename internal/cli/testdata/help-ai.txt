@@ -11,6 +11,10 @@ Rules:
   dotted keys for nested fields (keyModifiers.shift=true); '{...}' or - (stdin) for whole objects.
 - Details for one request: obs-cli help <request> [--json]
 - Shortcuts: status | scene [name] | shot [file] [source] | events [names...]
+- Several requests in one round trip: obs-cli batch "req args" "req args" (or - / @file, one per
+  line; JSON also works); --halt-on-failure, --execution-type serial-frame|parallel; Sleep works in batches.
+- Lowest level: obs-cli raw '{"op":6,"d":{...}}' sends any obs-websocket message and prints the reply.
+- High-volume events (InputVolumeMeters ...) are subscribed when named: obs-cli events InputVolumeMeters
 - Images: add -o out.png to a request that returns imageData to save the decoded image.
 - Unknown request names are passed to OBS unchanged.
 - Connection settings: never edit the user's config file. Run "obs-cli config temp", edit the
@@ -23,6 +27,7 @@ Rules:
 - get-version -> {obsVersion:str, obsWebSocketVersion:str, availableRequests:str[]}  # Returns version information.
 - get-stats -> {activeFps:num, cpuUsage:num}  # Returns performance statistics.
 - trigger-hotkey-by-key-sequence keyId?:str keyModifiers?:obj keyModifiers.shift?:bool -> {}  # Triggers a hotkey by key sequence.
+- sleep sleepMillis?:num sleepFrames?:num -> {}  # Sleeps for a time duration or number of frames. Only available in request batches with types `SERIAL_REALTIME` or `SERIAL_FRAME`.
 
 ### inputs
 - set-input-mute inputName?:str inputUuid?:str inputMuted:bool -> {}  # Mutes or unmutes an input.
@@ -45,4 +50,4 @@ Rules:
 - get-stream-status -> {outputActive:bool}  # Returns stream state.
 
 ## Events (obs-cli events [names...])
-CurrentProgramSceneChanged, InputMuteStateChanged, SceneCreated
+CurrentProgramSceneChanged, InputMuteStateChanged, SceneCreated, InputVolumeMeters

@@ -137,6 +137,56 @@ func TestRealOBS(t *testing.T) {
 		}
 	}
 
+	// One RequestBatch, frame-timed, with Sleep (only valid inside batches).
+	var results []map[string]any
+	if err := json.Unmarshal([]byte(ok("batch", "--execution-type", "serial-frame", "--json",
+		"get-version", "sleep sleepFrames=2", "get-current-program-scene")), &results); err != nil {
+		t.Fatal(err)
+	}
+	if len(results) != 3 || results[2]["responseData"].(map[string]any)["sceneName"] != st["scene"] {
+		t.Fatalf("batch: %v", results)
+	}
+	r := execute(t, exe, env, "batch", "--halt-on-failure", "--json", "set-current-program-scene sceneName=no-such-"+scene, "get-version")
+	if err := json.Unmarshal([]byte(r.out), &results); r.code != 4 || err != nil || len(results) != 1 {
+		t.Errorf("failing batch: exit %d, %d results (halt on failure)\n%s", r.code, len(results), r.err)
+	}
+
+	// Raw messages: a Request and a Reidentify.
+	var raw map[string]any
+	if err := json.Unmarshal([]byte(ok("raw", `{"op":6,"d":{"requestType":"GetVersion"}}`, "--json")), &raw); err != nil || raw["op"] != float64(7) {
+		t.Fatalf("raw: %v %v", raw, err)
+	}
+	if err := json.Unmarshal([]byte(ok("raw", "3", `{"eventSubscriptions":65536}`, "--json")), &raw); err != nil || raw["op"] != float64(2) {
+		t.Fatalf("raw reidentify: %v %v", raw, err)
+	}
+
+	// High-volume events are subscribed when named.
+	meters := exec.Command(exe, "events", "InputVolumeMeters")
+	meters.Env = append(os.Environ(), env...)
+	mout, err := meters.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := meters.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = meters.Process.Kill(); _ = meters.Wait() })
+	got := make(chan string, 1)
+	go func() {
+		s := bufio.NewScanner(mout)
+		if s.Scan() {
+			got <- s.Text()
+		}
+	}()
+	select {
+	case l := <-got:
+		if !strings.Contains(l, `"eventType":"InputVolumeMeters"`) {
+			t.Fatalf("meters: %s", l)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("no InputVolumeMeters event")
+	}
+
 	// Failures map to exit codes.
 	for _, c := range []struct {
 		code int

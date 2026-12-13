@@ -12,17 +12,18 @@ import (
 // gob, which decodes ~9x faster than the JSON on every start. The header pins
 // the format version and a SHA-256 of the payload, so a corrupt or foreign
 // file is rejected (and re-downloaded) instead of being trusted.
-const codecMagic = "obs-cli protocol v1\n"
+const codecMagic = "obs-cli protocol v2\n" // v2: enums
 
 type compiled struct {
 	Requests []Request
 	Events   []Event
+	Enums    []Enum
 }
 
 // Encode returns the compiled form of p.
 func Encode(p *Protocol) ([]byte, error) {
 	var payload bytes.Buffer
-	if err := gob.NewEncoder(&payload).Encode(compiled{p.Requests, p.Events}); err != nil {
+	if err := gob.NewEncoder(&payload).Encode(compiled{p.Requests, p.Events, p.Enums}); err != nil {
 		return nil, err
 	}
 	sum := sha256.Sum256(payload.Bytes())
@@ -52,5 +53,7 @@ func Decode(b []byte) (*Protocol, error) {
 	if len(c.Requests) == 0 {
 		return nil, ErrCorrupt
 	}
-	return New(c.Requests, c.Events), nil
+	p := New(c.Requests, c.Events)
+	p.Enums = c.Enums
+	return p, nil
 }

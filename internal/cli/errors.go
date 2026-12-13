@@ -30,6 +30,7 @@ func ExitCode(err error) int {
 		ve *valid.Error
 		ce *usecase.ConnectError
 		re *obsws.RequestError
+		be *usecase.BatchFailure
 	)
 	switch {
 	case err == nil:
@@ -38,7 +39,7 @@ func ExitCode(err error) int {
 		return ExitUsage
 	case errors.As(err, &ce):
 		return ExitConnect
-	case errors.As(err, &re):
+	case errors.As(err, &re), errors.As(err, &be):
 		return ExitRejected
 	default:
 		return ExitError

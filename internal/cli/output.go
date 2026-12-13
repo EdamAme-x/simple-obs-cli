@@ -105,6 +105,11 @@ func (p *Printer) Error(err error, code int) {
 	if errors.As(err, &re) {
 		e["requestType"], e["obsCode"], e["obsComment"] = re.RequestType, re.Code, re.Comment
 	}
+	var be *usecase.BatchFailure
+	if errors.As(err, &be) {
+		r := be.Result.RequestStatus
+		e["index"], e["requestType"], e["obsCode"], e["obsComment"] = be.Index, be.Result.RequestType, r.Code, r.Comment
+	}
 	_ = encoder(p.Err).Encode(map[string]any{"error": e})
 }
 

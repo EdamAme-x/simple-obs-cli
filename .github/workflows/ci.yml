@@ -83,6 +83,8 @@ jobs:
           - FuzzCoerce ./internal/domain/protocol
           - FuzzNormalizeMatchesReference ./internal/domain/protocol
           - FuzzDecode ./internal/domain/protocol
+          - FuzzEnumValue ./internal/domain/protocol
+          - FuzzRawMessage ./internal/cli
           - FuzzManifestRoundTrip ./internal/domain/release
           - FuzzNewer ./internal/domain/release
           - FuzzLoad ./internal/domain/updatecheck

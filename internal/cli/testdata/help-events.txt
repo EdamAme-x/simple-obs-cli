@@ -1,14 +1,20 @@
-Usage: obs-cli events [names...]
+Usage: obs-cli events [names...] [--subscriptions S]
 
 Stream events as JSON lines until interrupted (optionally only <names>)
 
 Prints one JSON object per event: {"eventType": ..., "eventData": ...}.
 Names accept any spelling (CurrentProgramSceneChanged or current-program-scene-changed).
-High-volume events (volume meters etc.) are not subscribed.
+High-volume events (InputVolumeMeters, InputActiveStateChanged, InputShowStateChanged,
+SceneItemTransformChanged) are subscribed when you name them.
+
+  --subscriptions S   the exact EventSubscription mask: a number, or names joined
+                      with commas (all,input-volume-meters), from the protocol description
 
 Examples:
   obs-cli events
   obs-cli events CurrentProgramSceneChanged InputMuteStateChanged
+  obs-cli events InputVolumeMeters
+  obs-cli events --subscriptions all,scene-item-transform-changed
 
 Global flags: see obs-cli help
 
@@ -16,3 +22,4 @@ Events:
   CurrentProgramSceneChanged               The program scene changed.
   InputMuteStateChanged                    An input was muted or unmuted.
   SceneCreated                             A scene was created.
+  InputVolumeMeters                        A high-volume event providing volume levels of all active inputs every 50 milliseconds.

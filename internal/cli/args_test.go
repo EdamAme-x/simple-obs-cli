@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/json"
 	"errors"
 	"reflect"
 	"strings"
@@ -128,6 +129,29 @@ func FuzzBuildData(f *testing.F) {
 	f.Fuzz(func(t *testing.T, a, b string) {
 		for _, s := range []*protocol.Request{nil, mute} {
 			_, _ = BuildData(s, []string{a, b}, strings.NewReader(a))
+		}
+	})
+}
+
+// Any input either becomes a message with a numeric op or an error.
+func FuzzRawMessage(f *testing.F) {
+	for _, s := range [][2]string{{`{"op":6,"d":{}}`, ""}, {"8", `{"requests":[]}`}, {"x", "{"}, {`{"d":1}`, ""}} {
+		f.Add(s[0], s[1])
+	}
+	f.Fuzz(func(t *testing.T, a, b string) {
+		args := []string{a}
+		if b != "" {
+			args = append(args, b)
+		}
+		m, err := rawMessage(args, nil)
+		if err != nil {
+			return
+		}
+		var v struct {
+			Op *int `json:"op"`
+		}
+		if json.Unmarshal(m, &v) != nil || v.Op == nil {
+			t.Fatalf("%q -> %s", args, m)
 		}
 	})
 }

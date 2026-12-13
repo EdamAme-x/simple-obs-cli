@@ -156,6 +156,9 @@ func (f *fakeOBS) Call(_ context.Context, t string, _ map[string]any) (json.RawM
 	}
 	return json.RawMessage(f.replies[t]), nil
 }
+func (f *fakeOBS) Send(context.Context, json.RawMessage) (json.RawMessage, error) {
+	return nil, errors.New("fakeOBS: Send")
+}
 func (f *fakeOBS) Events() <-chan usecase.Event { return f.events }
 func (f *fakeOBS) Done() <-chan struct{}        { return nil }
 func (f *fakeOBS) Err() error                   { return f.err }
