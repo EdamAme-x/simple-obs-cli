@@ -23,12 +23,11 @@ func IsVersion(v string) bool {
 
 // IsRelease reports whether v is a release build (not "dev", not a pseudo-version).
 func IsRelease(v string) bool {
-	c := Canonical(v)
-	return semver.IsValid(c) && !module.IsPseudoVersion(c) && semver.Build(c) == ""
+	return IsVersion(v) && !module.IsPseudoVersion(Canonical(v))
 }
 
-// Newer reports whether latest is newer than current; invalid versions never are.
+// Newer reports whether latest is newer than current. Both must be full versions
+// (shorthand like v1 is rejected so a malformed manifest never triggers a notice).
 func Newer(current, latest string) bool {
-	c, l := Canonical(current), Canonical(latest)
-	return semver.IsValid(c) && semver.IsValid(l) && semver.Compare(l, c) > 0
+	return IsVersion(current) && IsVersion(latest) && semver.Compare(Canonical(latest), Canonical(current)) > 0
 }

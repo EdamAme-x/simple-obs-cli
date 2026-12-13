@@ -109,6 +109,7 @@ func TestVersions(t *testing.T) {
 		{"v1.0.0", "v1.0.1", true}, {"1.0.0", "v1.1.0", true}, {"v1.2.0", "v1.10.0", true},
 		{"v1.0.0", "v1.0.0", false}, {"v2.0.0", "v1.9.9", false}, {"v1.0.0-rc.1", "v1.0.0", true},
 		{"dev", "v1.0.0", false}, {"v1.0.0", "garbage", false}, {"", "v1.0.0", false},
+		{"v1.0.0", "v2", false}, {"0", "v1.0.0", false}, {"v1.0.0", "v1.0.1+meta", false},
 	} {
 		if got := Newer(c.cur, c.latest); got != c.want {
 			t.Errorf("Newer(%s, %s) = %v", c.cur, c.latest, got)
@@ -116,7 +117,7 @@ func TestVersions(t *testing.T) {
 	}
 	for v, want := range map[string]bool{
 		"v1.0.0": true, "1.2.3": true, "v1.0.0-rc.1": true, "dev": false, "": false,
-		"v0.0.0-20261213150000-abcdefabcdef": false, "v1.2.4-0.20261213150000-abcdefabcdef": false, "v1.0.0+dirty": false,
+		"v0.0.0-20261213150000-abcdefabcdef": false, "v1.2.4-0.20261213150000-abcdefabcdef": false, "v1.0.0+dirty": false, "v1": false, "1.2": false,
 	} {
 		if got := IsRelease(v); got != want {
 			t.Errorf("IsRelease(%s) = %v", v, got)
