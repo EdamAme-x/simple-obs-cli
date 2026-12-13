@@ -31,7 +31,7 @@ func TestReadWrite(t *testing.T) {
 
 func TestRejectsEscapes(t *testing.T) {
 	d := Dir{Path: t.TempDir()}
-	for _, k := range []string{"../x", "/abs", ".", "", "a/../../x"} {
+	for _, k := range []string{"../x", "/abs", `\abs`, "C:/x", ".", "", "a/../../x"} {
 		if err := d.Write(k, nil); err == nil {
 			t.Errorf("write %q accepted", k)
 		}

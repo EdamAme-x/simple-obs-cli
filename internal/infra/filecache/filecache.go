@@ -22,7 +22,8 @@ func DefaultPath() string {
 
 func (d Dir) file(key string) (string, error) {
 	clean := filepath.Clean(filepath.FromSlash(key))
-	if filepath.IsAbs(clean) || clean == "." || strings.HasPrefix(clean, "..") {
+	// IsLocal rejects absolute, rooted (\x on Windows), ".." and reserved names.
+	if strings.HasPrefix(key, "/") || strings.ContainsAny(key, `\:`) || clean == "." || !filepath.IsLocal(clean) {
 		return "", &os.PathError{Op: "cache", Path: key, Err: os.ErrInvalid}
 	}
 	return filepath.Join(d.Path, clean), nil
