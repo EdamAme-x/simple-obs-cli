@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 )
 
 func call(ctx context.Context, obs OBS, typ string, data map[string]any, out any) error {
@@ -34,7 +35,8 @@ type Status struct {
 	CPUUsage         float64 `json:"cpuUsage"`
 }
 
-// GetStatus collects the summary with a handful of requests.
+// GetStatus collects the summary. The requests are independent, so they are
+// sent at once: one network round trip instead of five.
 func GetStatus(ctx context.Context, obs OBS) (Status, error) {
 	var (
 		ver   struct{ ObsVersion string }
@@ -45,22 +47,46 @@ func GetStatus(ctx context.Context, obs OBS) (Status, error) {
 			OutputTimecode string
 		}
 		rec   = out
-		stats struct{ ActiveFps, CpuUsage float64 }
-	)
-	for _, c := range []struct {
-		typ string
-		v   any
-	}{{"GetVersion", &ver}, {"GetCurrentProgramScene", &scene}, {"GetStreamStatus", &out}, {"GetRecordStatus", &rec}, {"GetStats", &stats}} {
-		if err := call(ctx, obs, c.typ, nil, c.v); err != nil {
-			return Status{}, err
+		stats struct {
+			ActiveFps float64
+			CPUUsage  float64 `json:"cpuUsage"`
 		}
+	)
+	err := callAll(ctx, obs, []pending{
+		{"GetVersion", &ver}, {"GetCurrentProgramScene", &scene},
+		{"GetStreamStatus", &out}, {"GetRecordStatus", &rec}, {"GetStats", &stats},
+	})
+	if err != nil {
+		return Status{}, err
 	}
 	return Status{
 		OBSVersion: ver.ObsVersion, WebSocketVersion: obs.ServerVersion(), Scene: scene.SceneName,
 		Streaming: out.OutputActive, StreamTimecode: out.OutputTimecode,
 		Recording: rec.OutputActive, RecordPaused: rec.OutputPaused, RecordTimecode: rec.OutputTimecode,
-		FPS: stats.ActiveFps, CPUUsage: stats.CpuUsage,
+		FPS: stats.ActiveFps, CPUUsage: stats.CPUUsage,
 	}, nil
+}
+
+type pending struct {
+	typ string
+	out any
+}
+
+// callAll sends independent requests concurrently and returns the first error
+// in request order (so failures are reported deterministically).
+func callAll(ctx context.Context, obs OBS, reqs []pending) error {
+	errs := make([]error, len(reqs))
+	var wg sync.WaitGroup
+	for i, r := range reqs {
+		wg.Go(func() { errs[i] = call(ctx, obs, r.typ, nil, r.out) })
+	}
+	wg.Wait()
+	for _, err := range errs {
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // SceneList lists scenes in the order the OBS UI shows them.

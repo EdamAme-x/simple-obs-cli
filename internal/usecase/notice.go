@@ -9,16 +9,22 @@ import (
 )
 
 // Notifier drives the update-check state machine: it loads the persisted
-// state, checks for a release in the background when one is due, and reports
-// whether to show the "new version available" notice.
+// state, starts a check when one is due, and reports whether to show the
+// "new version available" notice.
+//
+// With Spawn set, the check runs in a detached process (CheckNow) and the
+// command never waits for the network; the notice appears from the next run.
+// Without it, the check runs in this process and Wait gives it up to Grace.
 type Notifier struct {
 	Releases ReleaseSource
 	Cache    Cache
 	Now      Clock
 	Policy   updatecheck.Policy
-	// CheckTimeout bounds the background check; Grace is how long a finished
-	// command waits for it before giving up until the next run.
+	// CheckTimeout bounds one check; Grace is how long an in-process check
+	// may delay the end of a command.
 	CheckTimeout, Grace time.Duration
+	// Spawn starts `obs-cli` in the background to run CheckNow.
+	Spawn func() error
 }
 
 const noticeKey = "update-check.json"
@@ -34,38 +40,66 @@ type PendingNotice struct {
 	beforeOK bool
 }
 
-// Start loads the state and begins a check if one is due.
-func (n *Notifier) Start(ctx context.Context, current string, enabled bool) *PendingNotice {
+func (n *Notifier) load(current string, enabled bool) *updatecheck.Machine {
 	var rec updatecheck.Record
 	if b, _, err := n.Cache.Read(noticeKey); err == nil {
 		_ = json.Unmarshal(b, &rec)
 	}
-	p := &PendingNotice{n: n, m: updatecheck.Load(current, rec, n.Now(), n.Policy, enabled)}
-	if !p.m.ShouldCheck() || p.m.Begin() != nil {
+	return updatecheck.Load(current, rec, n.Now(), n.Policy, enabled)
+}
+
+func (n *Notifier) save(rec updatecheck.Record) {
+	if b, err := json.Marshal(rec); err == nil {
+		_ = n.Cache.Write(noticeKey, b)
+	}
+}
+
+// Start loads the state and begins a check if one is due.
+func (n *Notifier) Start(ctx context.Context, current string, enabled bool) *PendingNotice {
+	p := &PendingNotice{n: n, m: n.load(current, enabled)}
+	p.before, p.beforeOK = p.m.Notice()
+	if !p.m.ShouldCheck() || p.m.Begin(n.Now()) != nil {
 		return p
 	}
-	p.before, p.beforeOK = p.m.Notice()
+	if n.Spawn != nil {
+		n.save(p.m.Record) // the lease: other runs now see Checking
+		if n.Spawn() != nil {
+			_ = p.m.Fail(n.Now())
+			n.save(p.m.Record)
+		}
+		return p
+	}
 	p.done = make(chan struct{})
-	go p.check(ctx)
+	go func() {
+		defer close(p.done)
+		n.check(ctx, p.m)
+	}()
 	return p
 }
 
-func (p *PendingNotice) check(ctx context.Context) {
-	defer close(p.done)
-	ctx, cancel := context.WithTimeout(ctx, p.n.CheckTimeout)
-	defer cancel()
-	m, err := p.n.Releases.Manifest(ctx, "")
-	if err != nil {
-		_ = p.m.Fail(p.n.Now())
-	} else {
-		_ = p.m.Succeed(m.Version, p.n.Now())
+// CheckNow runs one check and persists the result. It is what the spawned
+// background process executes.
+func (n *Notifier) CheckNow(ctx context.Context, current string) error {
+	m := n.load(current, true)
+	if err := m.Takeover(n.Now()); err != nil {
+		return err // disabled: dev build
 	}
-	if b, err := json.Marshal(p.m.Record); err == nil {
-		_ = p.n.Cache.Write(noticeKey, b)
-	}
+	n.check(ctx, m)
+	return nil
 }
 
-// Wait waits up to the grace period for a running check and returns the notice.
+func (n *Notifier) check(ctx context.Context, m *updatecheck.Machine) {
+	ctx, cancel := context.WithTimeout(ctx, n.CheckTimeout)
+	defer cancel()
+	if man, err := n.Releases.Manifest(ctx, ""); err != nil {
+		_ = m.Fail(n.Now())
+	} else {
+		_ = m.Succeed(man.Version, n.Now())
+	}
+	n.save(m.Record)
+}
+
+// Wait returns the notice, waiting up to the grace period for an in-process check.
 func (p *PendingNotice) Wait() (updatecheck.Notice, bool) {
 	if p.done != nil {
 		select {

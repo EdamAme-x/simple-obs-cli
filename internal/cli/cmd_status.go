@@ -18,7 +18,7 @@ Example:
 		if len(args) > 0 {
 			return usagef("usage: obs-cli status")
 		}
-		sess, ctx, done, err := a.session(ctx, e)
+		sess, ctx, done, err := a.session(ctx, e, false)
 		if err != nil {
 			return err
 		}

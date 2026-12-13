@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"sync"
 	"time"
 
 	"github.com/EdamAme-x/simple-obs-cli/internal/domain/protocol"
@@ -30,9 +31,11 @@ type ProtocolInfo struct {
 	Err     error  // why nothing better was available
 }
 
-const latestKey = "protocol/latest.json"
+// Cache entries hold the compiled form (see protocol.Encode); the ".bin"
+// suffix keeps them apart from caches written by older obs-cli versions.
+const latestKey = "protocol/latest.bin"
 
-func versionKey(v string) string { return "protocol/" + release.Canonical(v) + ".json" }
+func versionKey(v string) string { return "protocol/" + release.Canonical(v) + ".bin" }
 
 // Load returns the description for version ("" = latest). It never fails:
 // without a description obs-cli works as a plain pass-through.
@@ -83,7 +86,7 @@ func (s *ProtocolService) cachedAt(key string) (*protocol.Protocol, time.Time, b
 	if err != nil {
 		return nil, time.Time{}, false
 	}
-	p, err := protocol.Parse(b)
+	p, err := protocol.Decode(b)
 	return p, mod, err == nil
 }
 
@@ -105,7 +108,9 @@ func (s *ProtocolService) download(ctx context.Context, version, key string) (*p
 		return nil, err
 	}
 	if s.Cache != nil {
-		_ = s.Cache.Write(key, b) // a cache failure only costs a download next time
+		if enc, err := protocol.Encode(p); err == nil {
+			_ = s.Cache.Write(key, enc) // a cache failure only costs a download next time
+		}
 	}
 	return p, nil
 }
@@ -136,17 +141,48 @@ func (s *ProtocolService) LastServer() (ServerInfo, bool) {
 	return si, true
 }
 
-// Session is a connected OBS with the protocol description that matches it.
+// Session is a connected OBS. Its protocol description is loaded only when
+// a command needs it (typed arguments, help, suggestions), so plain requests
+// never pay for it.
 type Session struct {
-	OBS      OBS
-	Protocol *protocol.Protocol
-	Info     ProtocolInfo
-	Server   ServerInfo
+	OBS    OBS
+	Server ServerInfo
+
+	svc      *ProtocolService
+	ctx      context.Context
+	prefetch *ProtocolFuture
+	load     func() (*protocol.Protocol, ProtocolInfo)
+}
+
+// Protocol returns the description matching the connected server (nil if unavailable).
+func (s *Session) Protocol() *protocol.Protocol { p, _ := s.load(); return p }
+
+// Info says where the description came from.
+func (s *Session) Info() ProtocolInfo { _, i := s.load(); return i }
+
+// ProtocolFuture is a description being loaded in the background.
+type ProtocolFuture struct {
+	version string
+	done    chan struct{}
+	p       *protocol.Protocol
+	info    ProtocolInfo
+}
+
+// Prefetch starts loading the description for version (typically the last
+// server seen) so it is ready when the connection is: decoding overlaps the
+// network round trips of connecting.
+func (s *ProtocolService) Prefetch(ctx context.Context, version string) *ProtocolFuture {
+	f := &ProtocolFuture{version: version, done: make(chan struct{})}
+	go func() {
+		defer close(f.done)
+		f.p, f.info = s.Load(ctx, version)
+	}()
+	return f
 }
 
 // Warm runs on every connect: it refreshes the remembered server info when the
-// server changed (or the info is old) and loads the matching protocol.
-func (s *ProtocolService) Warm(ctx context.Context, obs OBS) *Session {
+// server changed (or the info is old). prefetch may be nil.
+func (s *ProtocolService) Warm(ctx context.Context, obs OBS, prefetch *ProtocolFuture) *Session {
 	si, ok := s.LastServer()
 	if !ok || si.WebSocketVersion != obs.ServerVersion() || s.Now().Sub(si.SeenAt) > ServerInfoTTL {
 		if fresh, err := fetchServerInfo(ctx, obs); err == nil {
@@ -159,8 +195,18 @@ func (s *ProtocolService) Warm(ctx context.Context, obs OBS) *Session {
 			si = ServerInfo{WebSocketVersion: obs.ServerVersion()}
 		}
 	}
-	p, info := s.Load(ctx, obs.ServerVersion())
-	return &Session{OBS: obs, Protocol: p, Info: info, Server: si}
+	sess := &Session{OBS: obs, Server: si, svc: s, ctx: ctx, prefetch: prefetch}
+	sess.load = sync.OnceValues(func() (*protocol.Protocol, ProtocolInfo) {
+		v := obs.ServerVersion()
+		if f := sess.prefetch; f != nil {
+			<-f.done
+			if f.version == v || (!release.IsVersion(v) && !release.IsVersion(f.version)) {
+				return f.p, f.info
+			}
+		}
+		return s.Load(sess.ctx, v) // a different server than prefetched
+	})
+	return sess
 }
 
 func fetchServerInfo(ctx context.Context, obs OBS) (ServerInfo, error) {

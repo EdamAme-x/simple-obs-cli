@@ -65,12 +65,16 @@ func Parse(b []byte) (*Protocol, error) {
 
 // New indexes requests and events.
 func New(reqs []Request, events []Event) *Protocol {
-	p := &Protocol{Requests: reqs, Events: events, reqIdx: map[string]int{}, evIdx: map[string]int{}}
-	for i, r := range reqs {
+	p := &Protocol{Requests: reqs, Events: events, reqIdx: make(map[string]int, len(reqs)), evIdx: make(map[string]int, len(events))}
+	for i := range reqs {
+		r := &reqs[i]
+		// Empty lists stay [] in JSON output, whichever codec produced them.
+		r.Fields, r.Response = nonNil(r.Fields), nonNil(r.Response)
 		p.reqIdx[Normalize(r.Type)] = i
 	}
-	for i, e := range events {
-		p.evIdx[Normalize(e.Type)] = i
+	for i := range events {
+		events[i].Fields = nonNil(events[i].Fields)
+		p.evIdx[Normalize(events[i].Type)] = i
 	}
 	return p
 }
@@ -122,8 +126,9 @@ func (p *Protocol) ByCategory(cat string) []Request {
 		return nil
 	}
 	var out []Request
+	nc := Normalize(cat)
 	for _, r := range p.Requests {
-		if Normalize(r.Category) == Normalize(cat) {
+		if Normalize(r.Category) == nc {
 			out = append(out, r)
 		}
 	}
@@ -155,4 +160,11 @@ func (r *Request) PositionalFields() []Field {
 		}
 	}
 	return out
+}
+
+func nonNil(f []Field) []Field {
+	if f == nil {
+		return []Field{}
+	}
+	return f
 }

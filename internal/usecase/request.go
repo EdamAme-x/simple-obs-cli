@@ -41,3 +41,17 @@ func IsKnown(p *protocol.Protocol, available []string, name string) bool {
 	}
 	return false
 }
+
+// Resolve maps a CLI name to a request type. Without needSpec it answers from
+// the server's own request list when possible and never loads the description.
+func (s *Session) Resolve(name string, needSpec bool) ResolvedRequest {
+	if !needSpec {
+		n := protocol.Normalize(name)
+		for _, a := range s.Server.AvailableRequests {
+			if protocol.Normalize(a) == n {
+				return ResolvedRequest{Type: a}
+			}
+		}
+	}
+	return ResolveRequest(s.Protocol(), s.Server.AvailableRequests, name)
+}

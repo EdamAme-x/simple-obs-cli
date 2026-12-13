@@ -103,3 +103,21 @@ func TestUpdateNoticeOffline(t *testing.T) {
 		t.Fatal(r.Err)
 	}
 }
+
+// The hidden background command checks silently and persists the result.
+func TestHiddenUpdateCheck(t *testing.T) {
+	x := newH(t)
+	x.Version = "v1.0.0"
+	if r := x.ok("__update-check"); r.Out != "" || r.Err != "" {
+		t.Fatalf("%+v", r)
+	}
+	if n := x.distHit.Load(); n != 1 {
+		t.Fatalf("checked %d times", n)
+	}
+	if r := x.ok("version"); !strings.Contains(r.Err, "v9.9.9") || x.distHit.Load() != 1 {
+		t.Fatalf("%+v", r)
+	}
+	if r := x.ok("help"); strings.Contains(r.Out, "__update-check") {
+		t.Fatal("listed in help")
+	}
+}

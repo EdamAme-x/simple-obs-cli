@@ -29,6 +29,9 @@ func lookupCommand(name string) *command {
 			return c
 		}
 	}
+	if name == updateCheckCmd.name { // hidden: not in help
+		return updateCheckCmd
+	}
 	return nil
 }
 

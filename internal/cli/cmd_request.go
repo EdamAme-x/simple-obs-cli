@@ -36,12 +36,13 @@ Examples:
 // runRequest sends one obs-websocket request. With exact, name is sent
 // verbatim when the protocol description does not know it.
 func (a *App) runRequest(ctx context.Context, e *env, name string, args []string, exact bool) error {
-	sess, ctx, done, err := a.session(ctx, e)
+	needSpec := len(args) > 0 // arguments are typed by the description
+	sess, ctx, done, err := a.session(ctx, e, needSpec)
 	if err != nil {
 		return err
 	}
 	defer done()
-	req := usecase.ResolveRequest(sess.Protocol, sess.Server.AvailableRequests, name)
+	req := sess.Resolve(name, needSpec)
 	if exact && req.Spec == nil {
 		req.Type = name
 	}
@@ -69,7 +70,7 @@ func explainRequestError(err error, sess *usecase.Session, name string) error {
 		return err
 	}
 	msg := "unknown command or request " + `"` + name + `"`
-	if s := suggestions(sess.Protocol, name); s != "" {
+	if s := suggestions(sess.Protocol(), name); s != "" {
 		msg += "; did you mean: " + s
 	}
 	return usageError{errors.New(msg + " (see: obs-cli help)")}

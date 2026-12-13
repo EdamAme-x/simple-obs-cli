@@ -48,7 +48,7 @@ func TestSuccessfulCheck(t *testing.T) {
 	if _, ok := m.Notice(); ok {
 		t.Fatal("notice before any check")
 	}
-	if err := m.Begin(); err != nil || m.Phase != Checking {
+	if err := m.Begin(t0); err != nil || m.Phase != Checking {
 		t.Fatal(err, m.Phase)
 	}
 	if err := m.Succeed("v1.1.0", t0); err != nil || m.Phase != Fresh {
@@ -78,7 +78,7 @@ func TestFailedCheckKeepsLastKnown(t *testing.T) {
 	if m.Phase != Stale {
 		t.Fatal(m.Phase)
 	}
-	if err := m.Begin(); err != nil {
+	if err := m.Begin(t0); err != nil {
 		t.Fatal(err)
 	}
 	if err := m.Fail(t0.Add(13 * time.Hour)); err != nil || m.Phase != Failed {
@@ -95,7 +95,7 @@ func TestFailedCheckKeepsLastKnown(t *testing.T) {
 func TestInvalidTransitions(t *testing.T) {
 	for _, ph := range []Phase{Fresh, Failed, Checking, Disabled} {
 		m := &Machine{Phase: ph}
-		if m.Begin() == nil {
+		if m.Begin(t0) == nil {
 			t.Errorf("Begin from %s allowed", ph)
 		}
 	}

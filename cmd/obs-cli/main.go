@@ -22,6 +22,7 @@ import (
 	"github.com/EdamAme-x/simple-obs-cli/internal/infra/obsws"
 	"github.com/EdamAme-x/simple-obs-cli/internal/infra/protocolsrc"
 	"github.com/EdamAme-x/simple-obs-cli/internal/infra/releasesrc"
+	"github.com/EdamAme-x/simple-obs-cli/internal/infra/spawn"
 	"github.com/EdamAme-x/simple-obs-cli/internal/usecase"
 )
 
@@ -60,7 +61,9 @@ func newApp() *cli.App {
 		Updater: &usecase.Updater{Releases: releases, Replacer: binreplace.Replacer{}, Platform: platform},
 		Notifier: &usecase.Notifier{
 			Releases: releases, Cache: cache, Now: time.Now, Policy: updatecheck.DefaultPolicy,
-			CheckTimeout: 3 * time.Second, Grace: 800 * time.Millisecond,
+			CheckTimeout: 10 * time.Second, Grace: 800 * time.Millisecond,
+			// Check in a detached process: commands never wait for GitHub.
+			Spawn: func() error { return spawn.Detached(cli.UpdateCheckArgs()...) },
 		},
 	}
 }

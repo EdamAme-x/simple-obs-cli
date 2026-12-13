@@ -31,7 +31,7 @@ import (
 // h is an end-to-end harness: the real CLI and infrastructure against a fake
 // obs-websocket server, a fake protocol host and a fake release host.
 type h struct {
-	t        *testing.T
+	t        testing.TB
 	OBS      *obstest.Server
 	Env      map[string]string
 	Version  string
@@ -49,7 +49,7 @@ type h struct {
 	Local    []string // obs settings paths
 }
 
-func newH(t *testing.T) *h {
+func newH(t testing.TB) *h {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
@@ -156,7 +156,7 @@ func (x *h) fail(code int, args ...string) result {
 	return r
 }
 
-func decode[T any](t *testing.T, s string) T {
+func decode[T any](t testing.TB, s string) T {
 	t.Helper()
 	var v T
 	if err := json.Unmarshal([]byte(s), &v); err != nil {
@@ -186,4 +186,17 @@ func lastRequest(x *h) obstest.Request {
 	return r[len(r)-1]
 }
 
-func newPwServer(t *testing.T) string { return obstest.New(t, "pw").URL }
+func newPwServer(t testing.TB) string { return obstest.New(t, "pw").URL }
+
+// upstreamOrFixture returns the real protocol.json when OBS_CLI_UPSTREAM_PROTOCOL
+// is set (realistic benchmarks), else the small fixture.
+func upstreamOrFixture(t testing.TB) []byte {
+	if p := os.Getenv("OBS_CLI_UPSTREAM_PROTOCOL"); p != "" {
+		b, err := os.ReadFile(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}
+	return obstest.ProtocolJSON
+}

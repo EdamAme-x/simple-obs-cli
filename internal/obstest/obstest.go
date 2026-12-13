@@ -205,7 +205,8 @@ func defaults() map[string]Handler {
 	scene := "Scene"
 	var mu sync.Mutex
 	return map[string]Handler{
-		"GetVersion": ok(map[string]any{"obsVersion": "31.0.0", "obsWebSocketVersion": "5.6.0", "rpcVersion": 1}),
+		"GetVersion": ok(map[string]any{"obsVersion": "31.0.0", "obsWebSocketVersion": "5.6.0", "rpcVersion": 1,
+			"availableRequests": AvailableRequests()}),
 		"GetSceneList": func(map[string]any) (any, int, string) {
 			mu.Lock()
 			defer mu.Unlock()

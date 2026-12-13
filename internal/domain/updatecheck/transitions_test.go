@@ -13,15 +13,20 @@ func TestTransitionTable(t *testing.T) {
 		do   func(m *Machine) error
 	}
 	events := []event{
-		{"begin", func(m *Machine) error { return m.Begin() }},
+		{"begin", func(m *Machine) error { return m.Begin(t0) }},
 		{"succeed", func(m *Machine) error { return m.Succeed("v2.0.0", t0) }},
 		{"fail", func(m *Machine) error { return m.Fail(t0) }},
+		{"takeover", func(m *Machine) error { return m.Takeover(t0) }},
 	}
 	allowed := map[Phase]map[string]Phase{
 		Unknown:  {"begin": Checking},
 		Stale:    {"begin": Checking},
-		Checking: {"succeed": Fresh, "fail": Failed},
+		Checking: {"succeed": Fresh, "fail": Failed, "takeover": Checking},
+		Fresh:    {"takeover": Checking},
+		Failed:   {"takeover": Checking},
 	}
+	allowed[Unknown]["takeover"] = Checking
+	allowed[Stale]["takeover"] = Checking
 	for _, ph := range phases {
 		for _, ev := range events {
 			m := &Machine{Current: "v1.0.0", Policy: p, Phase: ph, Record: Record{Latest: "v1.5.0"}}
@@ -65,7 +70,7 @@ func TestCheckCadence(t *testing.T) {
 			continue
 		}
 		checks++
-		if err := m.Begin(); err != nil {
+		if err := m.Begin(now); err != nil {
 			t.Fatal(err)
 		}
 		if fail {
@@ -97,4 +102,42 @@ func FuzzLoad(f *testing.F) {
 			t.Fatalf("%+v", n)
 		}
 	})
+}
+
+// A check started by another process holds a lease; others neither start one
+// nor lose the last known notice meanwhile.
+func TestLease(t *testing.T) {
+	lp := Policy{Interval: 12 * time.Hour, Backoff: time.Hour, Lease: time.Minute}
+	m := Load("v1.0.0", Record{Latest: "v1.1.0", CheckedAt: t0}, t0.Add(13*time.Hour), lp, true)
+	if !m.ShouldCheck() {
+		t.Fatal("not due")
+	}
+	start := t0.Add(13 * time.Hour)
+	if err := m.Begin(start); err != nil || m.Record.StartedAt != start {
+		t.Fatal(err)
+	}
+	rec := m.Record
+	for _, c := range []struct {
+		after time.Duration
+		want  Phase
+	}{{0, Checking}, {30 * time.Second, Checking}, {time.Minute, Stale}, {-time.Second, Stale}} {
+		o := Load("v1.0.0", rec, start.Add(c.after), lp, true)
+		if o.Phase != c.want {
+			t.Errorf("after %v: %s, want %s", c.after, o.Phase, c.want)
+		}
+		if _, ok := o.Notice(); !ok {
+			t.Errorf("after %v: notice lost while checking", c.after)
+		}
+	}
+	// Finishing clears the lease.
+	_ = m.Succeed("v1.2.0", start.Add(time.Second))
+	if !m.Record.StartedAt.IsZero() {
+		t.Fatal("lease kept after success")
+	}
+	m = Load("v1.0.0", rec, start, lp, true)
+	_ = m.Takeover(start)
+	_ = m.Fail(start)
+	if !m.Record.StartedAt.IsZero() {
+		t.Fatal("lease kept after failure")
+	}
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 
+	"github.com/EdamAme-x/simple-obs-cli/internal/domain/protocol"
 	"github.com/EdamAme-x/simple-obs-cli/internal/usecase"
 )
 
@@ -25,8 +26,11 @@ Examples:
 			return err
 		}
 		defer obs.Close()
-		p, _ := a.Protocols.Load(ctx, obs.ServerVersion())
 		want := map[string]bool{}
+		var p *protocol.Protocol
+		if len(args) > 0 { // only needed to accept any spelling of event names
+			p, _ = a.Protocols.Load(ctx, obs.ServerVersion())
+		}
 		for _, n := range args {
 			if ev, ok := p.Event(n); ok {
 				n = ev.Type

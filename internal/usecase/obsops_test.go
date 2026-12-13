@@ -3,7 +3,9 @@ package usecase_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"sync"
 	"testing"
 	"time"
 
@@ -23,7 +25,7 @@ func TestStatus(t *testing.T) {
 		t.Fatalf("%+v", s)
 	}
 	f := &fakeOBS{errs: map[string]error{"GetVersion": errors.New("x")}}
-	if _, err := usecase.GetStatus(context.Background(), f); err == nil {
+	if _, err := usecase.GetStatus(context.Background(), &lockedOBS{f: f}); err == nil {
 		t.Fatal("error lost")
 	}
 }
@@ -125,4 +127,49 @@ func TestConnectErrorWithoutHint(t *testing.T) {
 	if e.Error() != "x" {
 		t.Fatal(e.Error())
 	}
+}
+
+// slowOBS answers every request after a delay, like a remote OBS.
+type slowOBS struct {
+	fakeOBS
+	delay time.Duration
+}
+
+func (s *slowOBS) Call(ctx context.Context, t string, d map[string]any) (json.RawMessage, error) {
+	time.Sleep(s.delay)
+	return json.RawMessage(`{}`), nil
+}
+
+// status costs one round trip, not five.
+func TestStatusIsConcurrent(t *testing.T) {
+	o := &slowOBS{delay: 100 * time.Millisecond}
+	start := time.Now()
+	if _, err := usecase.GetStatus(context.Background(), o); err != nil {
+		t.Fatal(err)
+	}
+	if d := time.Since(start); d > 300*time.Millisecond {
+		t.Fatalf("took %v; requests were sent one after another", d)
+	}
+}
+
+// The first failing request (in request order) is reported.
+func TestStatusErrorOrder(t *testing.T) {
+	f := &fakeOBS{errs: map[string]error{"GetStats": errors.New("stats"), "GetStreamStatus": errors.New("stream")}}
+	_, err := usecase.GetStatus(context.Background(), &lockedOBS{f: f})
+	if err == nil || err.Error() != "stream" {
+		t.Fatal(err)
+	}
+}
+
+// lockedOBS serializes calls into a fakeOBS (which is not concurrency-safe).
+type lockedOBS struct {
+	fakeOBS
+	mu sync.Mutex
+	f  *fakeOBS
+}
+
+func (l *lockedOBS) Call(ctx context.Context, t string, d map[string]any) (json.RawMessage, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.f.Call(ctx, t, d)
 }

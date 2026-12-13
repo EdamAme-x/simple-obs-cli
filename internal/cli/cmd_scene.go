@@ -19,7 +19,7 @@ Examples:
   obs-cli scene "Scene 2"
 `,
 	run: func(a *App, ctx context.Context, e *env, args []string) error {
-		sess, ctx, done, err := a.session(ctx, e)
+		sess, ctx, done, err := a.session(ctx, e, false)
 		if err != nil {
 			return err
 		}

@@ -30,7 +30,7 @@ Examples:
 		if format == "" {
 			format = "png"
 		}
-		sess, ctx, done, err := a.session(ctx, e)
+		sess, ctx, done, err := a.session(ctx, e, false)
 		if err != nil {
 			return err
 		}
