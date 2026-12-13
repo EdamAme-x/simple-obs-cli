@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+version: 2
+project_name: obs-cli
+
+before:
+  hooks:
+    - go mod download
+
+builds:
+  - main: ./cmd/obs-cli
+    binary: obs-cli
+    env: [CGO_ENABLED=0]
+    flags: [-trimpath]
+    ldflags: ["-s -w -X main.version={{ .Tag }}"]
+    mod_timestamp: "{{ .CommitTimestamp }}" # reproducible builds
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+
+archives:
+  # Plain binaries: installers and `obs-cli update` download them directly.
+  - formats: [binary]
+    name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
+
+checksum:
+  name_template: checksums.txt
+  algorithm: sha256
+
+sboms:
+  - artifacts: binary
+    documents: ["{{ .Binary }}_{{ .Os }}_{{ .Arch }}.sbom.json"]
+
+changelog:
+  disable: true # release-please writes CHANGELOG.md and the release notes
+
+release:
+  mode: keep-existing # the release is created by release-please
